@@ -41,14 +41,14 @@
         <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
         <PackageReference Include="Modrinth.Net" Version="3.8.2" />
-        <PackageReference Include="Serilog" Version="4.4.0" />
+        <PackageReference Include="Serilog" Version="4.4.1" />
         <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.0" />
         <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
         <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
-        <PackageReference Include="SkiaSharp" Version="4.157.0" />
-        <PackageReference Include="SkiaSharp.HarfBuzz" Version="4.157.0" />
-        <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.157.0" />
-        <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="14.4.0.200" />
+        <PackageReference Include="SkiaSharp" Version="4.158.0" />
+        <PackageReference Include="SkiaSharp.HarfBuzz" Version="4.158.0" />
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.158.0" />
+        <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="15.0.0" />
         <PackageReference Include="Tomlyn" Version="2.11.1" />
     </ItemGroup>
 

@@ -19,6 +19,6 @@ jobs:
 
     steps:
     # Config: .github/release-drafter.yml, read from the default branch
-    - uses: release-drafter/release-drafter@v7
+    - uses: release-drafter/release-drafter@v8
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

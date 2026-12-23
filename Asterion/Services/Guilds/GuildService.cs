@@ -144,9 +144,11 @@ public class GuildService : IGuildService
         await using var db = scope.ServiceProvider.GetRequiredService<DataContext>();
 
         var entries = await db.ModrinthEntries
-            .CountAsync(e => e.GuildId == guildId && (e.ReleaseFilter != null || e.SerializedLoaderFilter != null), ct);
+            .CountAsync(e => e.GuildId == guildId && (e.ReleaseFilter != null || e.SerializedLoaderFilter != null ||
+                                                      e.SerializedGameVersionFilter != null), ct);
         var follows = await db.ModrinthFollows
-            .CountAsync(f => f.GuildId == guildId && (f.ReleaseFilter != null || f.SerializedLoaderFilter != null), ct);
+            .CountAsync(f => f.GuildId == guildId && (f.ReleaseFilter != null || f.SerializedLoaderFilter != null ||
+                                                      f.SerializedGameVersionFilter != null), ct);
 
         return entries + follows;
     }
@@ -157,10 +159,12 @@ public class GuildService : IGuildService
         await using var db = scope.ServiceProvider.GetRequiredService<DataContext>();
 
         var entries = await db.ModrinthEntries
-            .Where(e => e.GuildId == guildId && (e.ReleaseFilter != null || e.SerializedLoaderFilter != null))
+            .Where(e => e.GuildId == guildId && (e.ReleaseFilter != null || e.SerializedLoaderFilter != null ||
+                                                 e.SerializedGameVersionFilter != null))
             .ToListAsync(ct);
         var follows = await db.ModrinthFollows
-            .Where(f => f.GuildId == guildId && (f.ReleaseFilter != null || f.SerializedLoaderFilter != null))
+            .Where(f => f.GuildId == guildId && (f.ReleaseFilter != null || f.SerializedLoaderFilter != null ||
+                                                 f.SerializedGameVersionFilter != null))
             .ToListAsync(ct);
 
         var count = entries.Count + follows.Count;
@@ -171,12 +175,14 @@ public class GuildService : IGuildService
         {
             entry.ReleaseFilter = null;
             entry.LoaderFilter = null;
+            entry.GameVersionFilter = null;
         }
 
         foreach (var follow in follows)
         {
             follow.ReleaseFilter = null;
             follow.LoaderFilter = null;
+            follow.GameVersionFilter = null;
         }
 
         await db.SaveChangesAsync(ct);

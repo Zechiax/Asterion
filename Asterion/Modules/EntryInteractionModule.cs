@@ -33,6 +33,8 @@ namespace Asterion.Modules
         public const string PingRoleMenuId = "entry_ping";
         public const string ReleaseMenuId = "release_filter";
         public const string LoaderMenuId = "loader_filter";
+        public const string GameVersionButtonId = "entry-gv";
+        public const string GameVersionModalId = "entry-gv-modal";
         public const string MilestoneChannelMenuId = "entry_mschannel";
         public const string MilestoneToggleButtonId = "entry-ms-toggle";
         public const string UnsubscribeButtonId = "entry-unsub";
@@ -93,6 +95,9 @@ namespace Asterion.Modules
                     guildSettings, loc, culture) is { } loaderField)
                 fields.Add(loaderField);
 
+            var gameVersionSetting = SettingsPanelBuilder.GameVersionSetting(Id(GameVersionButtonId),
+                entry.GameVersionFilter, SettingsPanelBuilder.InheritedGameVersions(guildSettings), loc, culture);
+
             var buttons = new[]
             {
                 ManageInteractionModule.BackButton(ownerId, ManageTab.Projects, listPage, loc, culture),
@@ -102,7 +107,7 @@ namespace Asterion.Modules
 
             return SettingsPanelBuilder.Build(
                 loc.Get("settings-subscription-title", culture, new { title, id = entry.ProjectId }),
-                SettingsPanelBuilder.SubscriptionAccent, fields, buttons, notice);
+                SettingsPanelBuilder.SubscriptionAccent, fields, buttons, notice, [gameVersionSetting]);
         }
 
         /// <summary>
@@ -246,6 +251,23 @@ namespace Asterion.Modules
         {
             var loaderFilter = SettingsPanelBuilder.ParseLoaderFilter(selectedValues);
             return UpdateAsync(ownerId, projectId, listPage, e => e.LoaderFilter = loaderFilter);
+        }
+
+        [DoUserCheck]
+        [ComponentInteraction(GameVersionButtonId + ":*:*:*")]
+        public async Task HandleGameVersionButtonAsync(ulong ownerId, string projectId, int listPage)
+        {
+            var entry = await subscriptionService.GetSubscriptionAsync(Context.Guild.Id, projectId);
+            if (entry == null)
+            {
+                await DeferAsync();
+                await ShowResultAsync(ownerId, listPage, LocalizationService.Get("entry-not-found", CommandCultureInfo));
+                return;
+            }
+
+            await RespondWithModalAsync(SettingsPanelBuilder.BuildGameVersionModal(
+                $"{GameVersionModalId}:{ownerId}:{projectId}:{listPage}", entry.GameVersionFilter, false,
+                LocalizationService, CommandCultureInfo));
         }
 
         /// <summary>

@@ -29,6 +29,8 @@ public static class ServerSettingsPanelBuilder
     public const string DefaultFiltersButtonId = "srv_filters";
     public const string DefaultReleaseMenuId = "srv_relfilter";
     public const string DefaultLoaderMenuId = "srv_ldrfilter";
+    public const string DefaultGameVersionButtonId = "srv_gvfilter";
+    public const string DefaultGameVersionModalId = "srv_gvfilter_modal";
     public const string ResetOverridesButtonId = "srv_reset_filters";
     public const string ResetOverridesConfirmButtonId = "srv_reset_filters_ok";
     public const string ResetOverridesCancelButtonId = "srv_reset_filters_no";
@@ -125,7 +127,8 @@ public static class ServerSettingsPanelBuilder
         var filterSummary = loc.Get("server-default-filters-summary", culture, new
         {
             releases = SettingsPanelBuilder.FormatReleaseFilter(settings.DefaultReleaseFilter),
-            loaders = SettingsPanelBuilder.FormatLoaderFilter(settings.DefaultLoaderFilter, loc, culture)
+            loaders = SettingsPanelBuilder.FormatLoaderFilter(settings.DefaultLoaderFilter, loc, culture),
+            versions = SettingsPanelBuilder.FormatGameVersionFilter(settings.DefaultGameVersionFilter, loc, culture)
         });
         SettingsPanelBuilder.AddButtonSetting(container, loc.Get("server-default-filters", culture), filterSummary,
             new ButtonBuilder(loc.Get("button-change", culture), Id(DefaultFiltersButtonId), ButtonStyle.Secondary));
@@ -163,8 +166,13 @@ public static class ServerSettingsPanelBuilder
                 ButtonStyle.Danger, isDisabled: overrideCount == 0)
         };
 
+        var gameVersions = new ButtonSetting(loc.Get("settings-game-version-filter", culture),
+            SettingsPanelBuilder.FormatGameVersionFilter(settings.DefaultGameVersionFilter, loc, culture),
+            new ButtonBuilder(loc.Get("button-change", culture), Id(DefaultGameVersionButtonId),
+                ButtonStyle.Secondary));
+
         return SettingsPanelBuilder.Build(loc.Get("server-default-filters-title", culture), Accent, fields, buttons,
-            JoinNotice(loc.Get("server-default-filters-description", culture), notice));
+            JoinNotice(loc.Get("server-default-filters-description", culture), notice), [gameVersions]);
     }
 
     public static MessageComponent BuildResetOverridesConfirm(int overrideCount, ulong ownerId,

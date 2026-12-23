@@ -290,6 +290,22 @@ public class FollowInteractionModule(
         return UpdateAsync(ownerId, followId, listPage, f => f.LoaderFilter = loaderFilter);
     }
 
+    [ComponentInteraction(FollowComponentBuilder.GameVersionButtonId + ":*:*:*")]
+    public async Task HandleGameVersionButtonAsync(ulong ownerId, int followId, int listPage)
+    {
+        var follow = await followService.GetFollowAsync(Context.Guild.Id, followId);
+        if (follow is null)
+        {
+            await DeferAsync();
+            await ShowResultAsync(ownerId, listPage, LocalizationService.Get("follow-not-found", CommandCultureInfo));
+            return;
+        }
+
+        await RespondWithModalAsync(SettingsPanelBuilder.BuildGameVersionModal(
+            $"{FollowComponentBuilder.GameVersionModalId}:{ownerId}:{followId}:{listPage}", follow.GameVersionFilter,
+            false, LocalizationService, CommandCultureInfo));
+    }
+
     private async Task UpdateAsync(ulong ownerId, int followId, int listPage, Action<ModrinthFollow> update)
     {
         await DeferAsync();

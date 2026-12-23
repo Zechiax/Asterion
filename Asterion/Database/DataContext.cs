@@ -62,10 +62,13 @@ public class DataContext : DbContext
             .HasDefaultValue(Models.GuildSettings.AllReleaseTypes)
             .HasSentinel((ReleaseType)0);
         modelBuilder.Entity<GuildSettings>().Ignore(p => p.DefaultLoaderFilter);
+        modelBuilder.Entity<GuildSettings>().Ignore(p => p.DefaultGameVersionFilter);
 
-        // Ignore the LoaderFilter property
+        // Ignore the LoaderFilter and GameVersionFilter properties
         modelBuilder.Entity<ModrinthEntry>()
             .Ignore(e => e.LoaderFilter);
+        modelBuilder.Entity<ModrinthEntry>()
+            .Ignore(e => e.GameVersionFilter);
 
         // A guild can subscribe to a project only once
         modelBuilder.Entity<ModrinthEntry>()
@@ -74,6 +77,8 @@ public class DataContext : DbContext
 
         modelBuilder.Entity<ModrinthFollow>()
             .Ignore(f => f.LoaderFilter);
+        modelBuilder.Entity<ModrinthFollow>()
+            .Ignore(f => f.GameVersionFilter);
 
         // A guild can follow a target only once
         modelBuilder.Entity<ModrinthFollow>()

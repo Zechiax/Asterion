@@ -69,6 +69,16 @@ settings-loader-filter = Loaders
 settings-loader-placeholder = All loaders
 settings-loader-placeholder-default = Server default ({ $value })
 settings-loader-all-override = All loaders (ignore server default)
+settings-game-version-filter = Game versions
+settings-game-version-all = All game versions
+settings-game-version-default = Server default ({ $value })
+settings-game-version-channel = Channel default ({ $value })
+settings-game-version-all-override = All game versions (ignore defaults)
+settings-game-version-modal-title = Game versions
+settings-game-version-modal-input = Only send updates for these game versions
+settings-game-version-modal-placeholder = e.g. 1.21.1, 26.3 or 1.21.x
+settings-game-version-modal-hint = Separate versions with commas. 1.21.x matches every 1.21 version. Leave empty to use the default, type "all" for all game versions.
+settings-game-version-modal-hint-server = Separate versions with commas. 1.21.x matches every 1.21 version. Leave empty for all game versions.
 settings-channel-none = Not set
 
 ## Manage panel
@@ -135,15 +145,15 @@ changelog-style-plaintext = Plain text
 changelog-style-codeblock = Code block
 changelog-style-nochangelog = No changelog
 server-default-filters = Default filters
-server-default-filters-summary = { $releases } · { $loaders }
+server-default-filters-summary = { $releases } · { $loaders } · { $versions }
 server-default-filters-title = Default filters
 server-default-filters-description = Applied to all subscribed projects and followed creators unless overridden in their own settings
 server-reset-overrides = Reset all overrides
 server-reset-overrides-confirm =
-    Reset custom release and loader filters on { $count ->
+    Reset custom release, loader and game version filters on { $count ->
         [one] { $count } project or creator
        *[other] { $count } projects and creators
-    }? They will follow the server defaults again.
+    }? They will follow the channel or server defaults again.
 server-reset-overrides-done =
     Reset filter overrides on { $count ->
         [one] { $count } project or creator

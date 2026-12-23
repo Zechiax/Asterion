@@ -81,4 +81,20 @@ public class GuildSettings
     }
 
     public string? SerializedDefaultLoaderFilter { get; private set; }
+
+    /// <summary>
+    ///     Default game versions for subscriptions and follows that don't override it, null = all game versions
+    /// </summary>
+    [NotMapped]
+    public string[]? DefaultGameVersionFilter
+    {
+        get => SerializedDefaultGameVersionFilter == null
+            ? null
+            : JsonSerializer.Deserialize<string[]>(SerializedDefaultGameVersionFilter);
+        set => SerializedDefaultGameVersionFilter = value is { Length: > 0 }
+            ? JsonSerializer.Serialize(value)
+            : null;
+    }
+
+    public string? SerializedDefaultGameVersionFilter { get; private set; }
 }

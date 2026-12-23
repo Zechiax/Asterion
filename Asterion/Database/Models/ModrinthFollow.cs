@@ -60,6 +60,23 @@ public class ModrinthFollow : IReleaseFilterable
 
     public string? SerializedLoaderFilter { get; private set; }
 
+    /// <summary>
+    ///     Game version filter override: null = inherit the channel's or server's default, empty array = explicitly
+    ///     allow all game versions, non-empty = only those game versions (patterns like <c>1.21.x</c> are allowed).
+    /// </summary>
+    [NotMapped]
+    public string[]? GameVersionFilter
+    {
+        get => SerializedGameVersionFilter == null
+            ? null
+            : JsonSerializer.Deserialize<string[]>(SerializedGameVersionFilter);
+        set => SerializedGameVersionFilter = value == null
+            ? null
+            : JsonSerializer.Serialize(value);
+    }
+
+    public string? SerializedGameVersionFilter { get; private set; }
+
     [Required] public DateTime Created { get; set; }
     public DateTime? LastSyncedAt { get; set; }
     public string? LastSyncError { get; set; }

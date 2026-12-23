@@ -141,6 +141,55 @@ public class ServerSettingsInteractionModule(
     }
 
     [DoUserCheck]
+    [ComponentInteraction(ServerSettingsPanelBuilder.DefaultGameVersionButtonId + ":*")]
+    public async Task HandleDefaultGameVersionsAsync(ulong ownerId)
+    {
+        var guild = await guildService.GetGuildAsync(Context.Guild.Id);
+        if (guild is null)
+        {
+            await SendStatusAsync(Errors.Internal);
+            return;
+        }
+
+        await RespondWithModalAsync(SettingsPanelBuilder.BuildGameVersionModal(
+            ServerSettingsPanelBuilder.DefaultGameVersionModalId, guild.GuildSettings.DefaultGameVersionFilter, true,
+            LocalizationService, CommandCultureInfo));
+    }
+
+    [ModalInteraction(ServerSettingsPanelBuilder.DefaultGameVersionModalId)]
+    public async Task HandleDefaultGameVersionsSubmitAsync(RawModal _)
+    {
+        await DeferAsync();
+
+        var input = await FilterModalInteractionModule.ParseGameVersionsAsync(modrinthService,
+            ((SocketModal)Context.Interaction).GetText(SettingsPanelBuilder.GameVersionInputId));
+        if (input.Invalid.Count > 0)
+        {
+            await SendStatusAsync(Errors.GameVersionsInvalid(input.Invalid, SettingsPanelBuilder.MaxGameVersions));
+            return;
+        }
+
+        if (input.TooMany)
+        {
+            await SendStatusAsync(Errors.GameVersionsTooMany(SettingsPanelBuilder.MaxGameVersions));
+            return;
+        }
+
+        // The server default has nothing to inherit from: empty and "all" both mean all game versions
+        var versions = input.Filter is { Length: > 0 } ? input.Filter : null;
+
+        if (await guildService.UpdateGuildAsync(Context.Guild.Id,
+                g => g.GuildSettings.DefaultGameVersionFilter = versions) is null)
+        {
+            await SendStatusAsync(Errors.Internal);
+            return;
+        }
+
+        // Only the owner of the panel could open the modal
+        await ShowDefaultFiltersAsync(Context.User.Id);
+    }
+
+    [DoUserCheck]
     [ComponentInteraction(ServerSettingsPanelBuilder.ResetOverridesButtonId + ":*")]
     public async Task HandleResetOverridesAsync(ulong ownerId)
     {

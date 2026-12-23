@@ -43,6 +43,18 @@ public static class Errors
         return new StatusCard(StatusKind.Error, "error-changelog-length-invalid", new { min, max });
     }
 
+    /// <param name="values">The values that are not known game versions</param>
+    public static StatusCard GameVersionsInvalid(IEnumerable<string> values, int max)
+    {
+        return new StatusCard(StatusKind.Error, "error-game-versions-invalid",
+            new { versions = string.Join(", ", values.Take(10)), max });
+    }
+
+    public static StatusCard GameVersionsTooMany(int max)
+    {
+        return new StatusCard(StatusKind.Error, "error-game-versions-too-many", new { max });
+    }
+
     /// <param name="wait">Roughly how long until there is enough data</param>
     public static StatusCard NotEnoughData(TimeSpan wait)
     {

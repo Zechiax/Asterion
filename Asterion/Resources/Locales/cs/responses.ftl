@@ -70,6 +70,16 @@ settings-loader-filter = Loadery
 settings-loader-placeholder = Všechny loadery
 settings-loader-placeholder-default = Výchozí nastavení serveru ({ $value })
 settings-loader-all-override = Všechny loadery (ignorovat výchozí nastavení serveru)
+settings-game-version-filter = Verze hry
+settings-game-version-all = Všechny verze hry
+settings-game-version-default = Výchozí nastavení serveru ({ $value })
+settings-game-version-channel = Výchozí nastavení kanálu ({ $value })
+settings-game-version-all-override = Všechny verze hry (ignorovat výchozí nastavení)
+settings-game-version-modal-title = Verze hry
+settings-game-version-modal-input = Posílat aktualizace jen pro tyto verze hry
+settings-game-version-modal-placeholder = např. 1.21.1, 26.3 nebo 1.21.x
+settings-game-version-modal-hint = Verze odděl čárkami. 1.21.x odpovídá všem verzím 1.21. Nech prázdné pro výchozí nastavení, napiš „all“ pro všechny verze hry.
+settings-game-version-modal-hint-server = Verze odděl čárkami. 1.21.x odpovídá všem verzím 1.21. Nech prázdné pro všechny verze hry.
 settings-channel-none = Nenastaven
 
 ## Manage panel
@@ -151,15 +161,15 @@ changelog-style-plaintext = Prostý text
 changelog-style-codeblock = Blok kódu
 changelog-style-nochangelog = Bez seznamu změn
 server-default-filters = Výchozí filtry
-server-default-filters-summary = { $releases } · { $loaders }
+server-default-filters-summary = { $releases } · { $loaders } · { $versions }
 server-default-filters-title = Výchozí filtry
 server-default-filters-description = Platí pro všechny odebírané projekty a sledované tvůrce, pokud si je nepřepíší ve vlastním nastavení
 server-reset-overrides = Obnovit všechna přepsání
 server-reset-overrides-confirm =
-    Obnovit vlastní filtry typů vydání a loaderů u { $count ->
+    Obnovit vlastní filtry typů vydání, loaderů a verzí hry u { $count ->
         [one] { $count } projektu nebo tvůrce
        *[other] { $count } projektů a tvůrců
-    }? Znovu budou používat výchozí nastavení serveru.
+    }? Znovu budou používat výchozí nastavení kanálu nebo serveru.
 server-reset-overrides-done =
     Přepsání filtrů obnoveno u { $count ->
         [one] { $count } projektu nebo tvůrce

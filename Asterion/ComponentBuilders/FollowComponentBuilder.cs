@@ -19,6 +19,8 @@ public static class FollowComponentBuilder
     public const string EventsMenuId = "follow_events";
     public const string ReleaseMenuId = "follow_release";
     public const string LoaderMenuId = "follow_loader";
+    public const string GameVersionButtonId = "follow-gv";
+    public const string GameVersionModalId = "follow-gv-modal";
     public const string OpenButtonId = "follow-open";
     public const string RemoveButtonId = "follow-remove";
     public const string RemoveConfirmButtonId = "follow-remove-confirm";
@@ -71,6 +73,9 @@ public static class FollowComponentBuilder
                 culture) is { } loaderField)
             fields.Add(loaderField);
 
+        var gameVersionSetting = SettingsPanelBuilder.GameVersionSetting(Id(GameVersionButtonId),
+            follow.GameVersionFilter, SettingsPanelBuilder.InheritedGameVersions(guildSettings), loc, culture);
+
         var title = loc.Get("settings-follow-title", culture,
             new
             {
@@ -90,7 +95,8 @@ public static class FollowComponentBuilder
             new ButtonBuilder(loc.Get("button-unfollow", culture), Id(RemoveButtonId), ButtonStyle.Danger)
         };
 
-        return SettingsPanelBuilder.Build(title, SettingsPanelBuilder.FollowAccent, fields, buttons, notice);
+        return SettingsPanelBuilder.Build(title, SettingsPanelBuilder.FollowAccent, fields, buttons, notice,
+            [gameVersionSetting]);
     }
 
     public static MessageComponent GetRemoveConfirmPanel(ModrinthFollow follow, ulong ownerId, int listPage,

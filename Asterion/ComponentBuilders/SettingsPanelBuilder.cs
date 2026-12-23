@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Asterion.Database.Models;
 using Asterion.EmbedBuilders;
 using Asterion.Interfaces;
+using Asterion.Services.Notifications;
 using Discord;
 using Humanizer;
 
@@ -9,11 +11,14 @@ namespace Asterion.ComponentBuilders;
 
 public sealed record SettingsField(string Label, SelectMenuBuilder Menu);
 
+/// <summary>A setting changed with a button (e.g. one that opens a modal): label, current value and the button</summary>
+public sealed record ButtonSetting(string Label, string Value, ButtonBuilder Button);
+
 /// <summary>
 ///     Settings panel shared by subscriptions and follows, as a Components V2 message.
 ///     Each field gets a label, as a picker with a value hides its placeholder.
 /// </summary>
-public static class SettingsPanelBuilder
+public static partial class SettingsPanelBuilder
 {
     public static readonly Color SubscriptionAccent = ModrinthEmbedBuilder.ModrinthColor;
     public static readonly Color FollowAccent = Color.Blue;
@@ -24,9 +29,18 @@ public static class SettingsPanelBuilder
     /// </summary>
     public const string AllLoadersOptionValue = "__all__";
 
+    /// <summary>Text typed in the game version modal that allows all game versions, ignoring the defaults</summary>
+    public const string AllGameVersionsInput = "all";
+
+    public const string GameVersionInputId = "game_versions";
+    public const int MaxGameVersions = 25;
+    public const int MaxGameVersionInputLength = 400;
+
     // Discord limit of options in one select menu
     private const int MaxSelectOptions = 25;
     private const int MaxSummaryLoadersLength = 60;
+    private const int MaxSummaryGameVersionsLength = 60;
+    private const int MaxGameVersionLength = 32;
 
     /// <summary>
     ///     Most common Modrinth loaders, shown at the top of loader menus in this order before other loaders
@@ -40,17 +54,20 @@ public static class SettingsPanelBuilder
 
     /// <param name="buttons">Buttons under the fields, e.g. back and unfollow</param>
     /// <param name="notice">Short note under the title, e.g. the result of an action</param>
+    /// <param name="buttonSettings">Settings changed with a button, shown after the fields</param>
     public static MessageComponent Build(string title, Color accent, IEnumerable<SettingsField> fields,
-        IEnumerable<ButtonBuilder> buttons, string? notice = null)
+        IEnumerable<ButtonBuilder> buttons, string? notice = null, IEnumerable<ButtonSetting>? buttonSettings = null)
     {
-        return new ComponentBuilderV2().AddComponent(BuildContainer(title, accent, fields, buttons, notice)).Build();
+        return new ComponentBuilderV2()
+            .AddComponent(BuildContainer(title, accent, fields, buttons, notice, buttonSettings))
+            .Build();
     }
 
     /// <summary>
     ///     The panel's container, for panels with more components around it (e.g. the manage tabs)
     /// </summary>
     public static ContainerBuilder BuildContainer(string title, Color accent, IEnumerable<SettingsField> fields,
-        IEnumerable<ButtonBuilder> buttons, string? notice = null)
+        IEnumerable<ButtonBuilder> buttons, string? notice = null, IEnumerable<ButtonSetting>? buttonSettings = null)
     {
         var header = $"## {title}";
         if (!string.IsNullOrEmpty(notice))
@@ -62,6 +79,9 @@ public static class SettingsPanelBuilder
 
         foreach (var field in fields)
             AddField(container, field);
+
+        foreach (var setting in buttonSettings ?? [])
+            AddButtonSetting(container, setting.Label, setting.Value, setting.Button);
 
         var buttonArray = buttons.ToArray();
         if (buttonArray.Length > 0)
@@ -280,6 +300,127 @@ public static class SettingsPanelBuilder
 
         return string.Join(", ", loaders).Truncate(MaxSummaryLoadersLength);
     }
+
+    /// <summary>
+    ///     The game version setting of a subscription, follow or channel: its value and a button that opens
+    ///     <see cref="BuildGameVersionModal" />
+    /// </summary>
+    /// <param name="current">The override: null = inherit, empty = all game versions, otherwise those versions</param>
+    /// <param name="inherited">
+    ///     What applies when nothing is set here (the channel's or the server's default) and where it comes from
+    /// </param>
+    public static ButtonSetting GameVersionSetting(string buttonCustomId, string[]? current,
+        (string[]? Versions, bool FromChannel) inherited, ILocalizationService loc, CultureInfo? culture)
+    {
+        var value = current switch
+        {
+            null => loc.Get(inherited.FromChannel ? "settings-game-version-channel" : "settings-game-version-default",
+                culture, new { value = FormatGameVersionFilter(inherited.Versions, loc, culture) }),
+            { Length: 0 } => loc.Get("settings-game-version-all-override", culture),
+            _ => FormatGameVersionFilter(current, loc, culture)
+        };
+
+        return new ButtonSetting(loc.Get("settings-game-version-filter", culture), value,
+            new ButtonBuilder(loc.Get("button-change", culture), buttonCustomId, ButtonStyle.Secondary));
+    }
+
+    /// <summary>The game versions that apply when a subscription or follow doesn't set any</summary>
+    public static (string[]? Versions, bool FromChannel) InheritedGameVersions(GuildSettings guildSettings,
+        IReleaseFilterable? channelDefaults = null)
+    {
+        return channelDefaults?.GameVersionFilter is { } channelVersions
+            ? (channelVersions, true)
+            : (guildSettings.DefaultGameVersionFilter, false);
+    }
+
+    /// <summary>
+    ///     Modal for a game version filter, prefilled with the current one. Modals can't have buttons, so the text
+    ///     decides: empty = inherit (or all game versions for the server default), "all" = all game versions.
+    /// </summary>
+    /// <param name="isServerDefault">The server's default has nothing to inherit, empty means all game versions</param>
+    public static Modal BuildGameVersionModal(string customId, string[]? current, bool isServerDefault,
+        ILocalizationService loc, CultureInfo? culture)
+    {
+        var value = current switch
+        {
+            null => string.Empty,
+            { Length: 0 } => AllGameVersionsInput,
+            _ => string.Join(", ", current)
+        };
+
+        var input = new TextInputBuilder()
+            .WithCustomId(GameVersionInputId)
+            .WithStyle(TextInputStyle.Short)
+            .WithPlaceholder(loc.Get("settings-game-version-modal-placeholder", culture))
+            .WithMaxLength(MaxGameVersionInputLength)
+            .WithRequired(false);
+        if (value.Length > 0)
+            input.WithValue(value);
+
+        return new ModalBuilder()
+            .WithTitle(loc.Get("settings-game-version-modal-title", culture))
+            .WithCustomId(customId)
+            .AddLabel(loc.Get("settings-game-version-modal-input", culture), input,
+                loc.Get(isServerDefault ? "settings-game-version-modal-hint-server" : "settings-game-version-modal-hint",
+                    culture))
+            .Build();
+    }
+
+    /// <summary>Result of parsing the game version modal</summary>
+    /// <param name="Filter">null = inherit / all, empty = all game versions (override), otherwise the versions</param>
+    /// <param name="Invalid">Values that are not game versions, the filter is not saved when there are any</param>
+    /// <param name="TooMany">True when more than <see cref="MaxGameVersions" /> unique values were provided</param>
+    public sealed record GameVersionInput(string[]? Filter, IReadOnlyList<string> Invalid, bool TooMany = false);
+
+    /// <summary>
+    ///     Parses the game versions typed in the modal: separated by commas, semicolons or spaces, duplicates removed.
+    ///     "all" (or "*") alone allows all game versions. Patterns like <c>1.21.x</c> are kept as they are.
+    /// </summary>
+    /// <param name="knownVersions">Game versions Modrinth knows, to reject typos; null skips the check</param>
+    public static GameVersionInput ParseGameVersionInput(string? input, IReadOnlyCollection<string>? knownVersions)
+    {
+        var values = (input ?? string.Empty)
+            .Split([',', ';', ' ', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (values.Length == 0)
+            return new GameVersionInput(null, []);
+
+        if (values.Length == 1 && (string.Equals(values[0], AllGameVersionsInput, StringComparison.OrdinalIgnoreCase)
+                                   || values[0] == "*"))
+            return new GameVersionInput([], []);
+
+        var invalid = values.Where(v => !IsValidGameVersion(v, knownVersions)).ToList();
+        var tooMany = values.Length > MaxGameVersions;
+
+        return new GameVersionInput(values.Take(MaxGameVersions).ToArray(), invalid, tooMany);
+    }
+
+    private static bool IsValidGameVersion(string value, IReadOnlyCollection<string>? knownVersions)
+    {
+        if (value.Length > MaxGameVersionLength || !GameVersionCharacters().IsMatch(value))
+            return false;
+
+        if (knownVersions is null || knownVersions.Count == 0)
+            return true;
+
+        // A pattern is valid if any known game version matches it
+        return GameVersionMatcher.IsPattern(value)
+            ? knownVersions.Any(known => GameVersionMatcher.Matches(value, known))
+            : knownVersions.Contains(value, StringComparer.OrdinalIgnoreCase);
+    }
+
+    public static string FormatGameVersionFilter(string[]? versions, ILocalizationService loc, CultureInfo? culture)
+    {
+        if (versions is not { Length: > 0 })
+            return loc.Get("settings-game-version-all", culture);
+
+        return string.Join(", ", versions).Truncate(MaxSummaryGameVersionsLength);
+    }
+
+    [GeneratedRegex(@"^[A-Za-z0-9._\-+*]+$")]
+    private static partial Regex GameVersionCharacters();
 
     private static int LoaderSortRank(string loader)
     {

@@ -8,6 +8,7 @@ using Asterion.Services.Channels;
 using Asterion.Services.Follows;
 using Asterion.Services.Guilds;
 using Asterion.Services.Localization;
+using Asterion.Services.Messages;
 using Asterion.Services.Modrinth;
 using Asterion.Services.Notifications;
 using Asterion.Services.Notifications.Delivery;
@@ -193,6 +194,7 @@ public class Asterion
             .AddSingleton<INotificationReader, NotificationReader>()
             .AddSingleton<INotificationSignal, NotificationSignal>()
             .AddSingleton<IChannelSettingsService, ChannelSettingsService>()
+            .AddSingleton<BotMessageCleaner>()
             .AddSingleton<INotificationSender, BotSender>()
             .AddSingleton<INotificationSender, WebhookSender>()
             .AddSingleton<WebhookRateLimiter>()

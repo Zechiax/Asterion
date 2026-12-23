@@ -179,6 +179,18 @@ server-reset-overrides-done =
         [one] { $count } projektu nebo tvůrce
        *[other] { $count } projektů a tvůrců
     } :white_check_mark:
+server-cleanup-title = Úklid zpráv
+server-keep-messages = Staré zprávy o aktualizacích
+server-keep-messages-all = Všechny se uchovávají
+server-keep-messages-value = { $count ->
+        [one] V kanálu zůstává jen nejnovější zpráva o aktualizaci každého projektu
+        [few] V kanálu zůstávají jen nejnovější { $count } zprávy o aktualizacích každého projektu
+       *[other] V kanálu zůstává jen nejnovějších { $count } zpráv o aktualizacích každého projektu
+    }
+server-keep-messages-title = Staré zprávy o aktualizacích
+server-keep-messages-input = Počet uchovaných zpráv na projekt
+server-keep-messages-placeholder = Uchovat vše
+server-keep-messages-hint = Při poslání nové aktualizace se smažou starší zprávy téhož projektu v daném kanálu. Od 1 do { $max }, prázdné = uchovat vše.
 server-milestones-title = Milníky stažení
 server-milestones = Zprávy o milnících
 server-milestones-enabled = Posílají se, když projekt dosáhne milníku stažení
@@ -215,6 +227,7 @@ button-back = Zpět
 button-unsubscribe = Zrušit odběr
 button-confirm = Potvrdit
 button-cancel = Zrušit
+button-delete = Smazat
 button-all-channels = Všechny kanály
 removal-cancelled = Zrušeno, nic nebylo odstraněno
 
@@ -228,6 +241,18 @@ channel-settings-description = { $count ->
 channel-settings-parent-hint = Nenastavené filtry se dědí z { $channel }
 channel-settings-reset = Obnovit výchozí filtry kanálu
 channel-settings-reset-done = Výchozí filtry kanálu obnoveny :white_check_mark:
+
+## /clear-messages
+clear-confirm-all = Smazat všechny zprávy, které jsem poslal mezi posledními { $limit } zprávami v { $channel }? Zprávy starší než 14 dní se mažou po jedné a může to chvíli trvat. Tuto akci nelze vrátit zpět.
+clear-confirm-project = Smazat mé zprávy o **{ $title }** v { $channel } (mezi posledními { $limit } zprávami a všechny dřívější zprávy o aktualizacích, které si tam pamatuji)? Zprávy starší než 14 dní se mažou po jedné a může to chvíli trvat. Tuto akci nelze vrátit zpět.
+clear-running = Mažu zprávy…
+clear-done = { $count ->
+        [one] Smazána { $count } zpráva v { $channel } :white_check_mark:
+        [few] Smazány { $count } zprávy v { $channel } :white_check_mark:
+       *[other] Smazáno { $count } zpráv v { $channel } :white_check_mark:
+    }
+clear-done-failed = Smazáno { $count } zpráv v { $channel }, { $failed } se nepodařilo smazat (už byly smazány nebo chybí přístup)
+clear-cancelled = Zrušeno, nic nebylo smazáno
 
 ## Charts
 chart-caption-downloads = Stažení projektu **{ $title }** { $range ->

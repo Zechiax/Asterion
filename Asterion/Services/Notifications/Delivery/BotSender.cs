@@ -21,7 +21,7 @@ public class BotSender : INotificationSender
 
     public bool CanHandle(DeliveryTarget target) => target is BotDeliveryTarget;
 
-    public async Task SendAsync(DeliveryTarget target, NotificationContent content, CancellationToken ct)
+    public async Task<ulong?> SendAsync(DeliveryTarget target, NotificationContent content, CancellationToken ct)
     {
         var botTarget = (BotDeliveryTarget)target;
 
@@ -30,9 +30,11 @@ public class BotSender : INotificationSender
             throw new NotificationSendException(
                 $"Channel {botTarget.ChannelId} not found in guild {botTarget.GuildId}");
 
+        IUserMessage message;
         try
         {
-            await channel.SendMessageAsync(content.PingText, embed: content.Embed, components: content.Components);
+            message = await channel.SendMessageAsync(content.PingText, embed: content.Embed,
+                components: content.Components);
         }
         catch (Exception ex)
         {
@@ -52,5 +54,7 @@ public class BotSender : INotificationSender
                 // Only an optimisation for the filters, the message was sent
             }
         }
+
+        return message.Id;
     }
 }

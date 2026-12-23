@@ -32,6 +32,9 @@ public static class ServerSettingsPanelBuilder
     public const string DefaultLoaderMenuId = "srv_ldrfilter";
     public const string DefaultGameVersionButtonId = "srv_gvfilter";
     public const string DefaultGameVersionModalId = "srv_gvfilter_modal";
+    public const string KeepMessagesButtonId = "srv_keepmsg";
+    public const string KeepMessagesModalId = "srv_keepmsg_modal";
+    public const string KeepMessagesInputId = "keep";
     public const string ResetOverridesButtonId = "srv_reset_filters";
     public const string ResetOverridesConfirmButtonId = "srv_reset_filters_ok";
     public const string ResetOverridesCancelButtonId = "srv_reset_filters_no";
@@ -72,6 +75,16 @@ public static class ServerSettingsPanelBuilder
 
         var container = SettingsPanelBuilder.BuildContainer(loc.Get("server-general-title", culture), Accent,
             fields, [], JoinNotice(loc.Get("server-general-description", culture), notice));
+
+        var keep = guild.GuildSettings.KeepUpdateMessages;
+        container
+            .AddComponent(new SeparatorBuilder())
+            .AddComponent(new TextDisplayBuilder($"**{loc.Get("server-cleanup-title", culture)}**"));
+        SettingsPanelBuilder.AddButtonSetting(container, loc.Get("server-keep-messages", culture),
+            keep is { } count
+                ? loc.Get("server-keep-messages-value", culture, new { count })
+                : loc.Get("server-keep-messages-all", culture),
+            new ButtonBuilder(loc.Get("button-change", culture), Id(KeepMessagesButtonId), ButtonStyle.Secondary));
 
         var showSubscribeButton = guild.GuildSettings.ShowSubscribeButton ?? true;
         container
@@ -241,6 +254,44 @@ public static class ServerSettingsPanelBuilder
                     @default = GuildSettings.DefaultChangeLogMaxLength
                 }))
             .Build();
+    }
+
+    /// <summary>
+    ///     Modal for how many update messages of a project are kept per channel, empty keeps all
+    /// </summary>
+    public static Modal BuildKeepMessagesModal(int? current, ILocalizationService loc, CultureInfo? culture,
+        string? customId = null)
+    {
+        var input = new TextInputBuilder()
+            .WithCustomId(KeepMessagesInputId)
+            .WithStyle(TextInputStyle.Short)
+            .WithPlaceholder(loc.Get("server-keep-messages-placeholder", culture))
+            .WithMaxLength(2)
+            .WithRequired(false);
+        if (current is { } count)
+            input.WithValue(count.ToString(CultureInfo.InvariantCulture));
+
+        return new ModalBuilder()
+            .WithTitle(loc.Get("server-keep-messages-title", culture))
+            .WithCustomId(customId ?? KeepMessagesModalId)
+            .AddLabel(loc.Get("server-keep-messages-input", culture), input,
+                loc.Get("server-keep-messages-hint", culture, new { max = GuildSettings.MaxKeptUpdateMessages }))
+            .Build();
+    }
+
+    /// <summary>
+    ///     Parses the number of kept messages: Keep = null (keep all) when empty, Valid = false if it is not a number
+    ///     from 1 to <see cref="GuildSettings.MaxKeptUpdateMessages" />
+    /// </summary>
+    public static (bool Valid, int? Keep) ParseKeepMessages(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+            return (true, null);
+
+        return int.TryParse(input.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var keep) &&
+               keep is >= 1 and <= GuildSettings.MaxKeptUpdateMessages
+            ? (true, keep)
+            : (false, null);
     }
 
     /// <summary>

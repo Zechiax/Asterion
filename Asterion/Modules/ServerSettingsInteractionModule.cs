@@ -204,6 +204,45 @@ public class ServerSettingsInteractionModule(
     }
 
     [DoUserCheck]
+    [ComponentInteraction(ServerSettingsPanelBuilder.KeepMessagesButtonId + ":*")]
+    public async Task HandleKeepMessagesAsync(string ownerScope)
+    {
+        var owner = OwnerScope.Parse(ownerScope);
+        var guild = await guildService.GetGuildAsync(Context.Guild.Id);
+        if (guild is null)
+        {
+            await SendStatusAsync(Errors.Internal);
+            return;
+        }
+
+        await RespondWithModalAsync(ServerSettingsPanelBuilder.BuildKeepMessagesModal(
+            guild.GuildSettings.KeepUpdateMessages, LocalizationService, CommandCultureInfo,
+            ModalId(ServerSettingsPanelBuilder.KeepMessagesModalId, owner.Channel)));
+    }
+
+    [ModalInteraction(ServerSettingsPanelBuilder.KeepMessagesModalId)]
+    public Task HandleKeepMessagesSubmitAsync(RawModal modal) => SubmitKeepMessagesAsync(null);
+
+    [ModalInteraction(ServerSettingsPanelBuilder.KeepMessagesModalId + ":*")]
+    public Task HandleKeepMessagesSubmitScopedAsync(string scopeChannel, RawModal modal) =>
+        SubmitKeepMessagesAsync(OwnerScope.ParseChannel(scopeChannel));
+
+    private async Task SubmitKeepMessagesAsync(ulong? scopeChannel)
+    {
+        var (valid, keep) = ServerSettingsPanelBuilder.ParseKeepMessages(
+            ((SocketModal)Context.Interaction).GetText(ServerSettingsPanelBuilder.KeepMessagesInputId));
+        if (!valid)
+        {
+            await SendStatusAsync(Errors.KeepMessagesInvalid(GuildSettings.MaxKeptUpdateMessages));
+            return;
+        }
+
+        // Only the owner of the panel could open the modal
+        await UpdateAsync(new OwnerScope(Context.User.Id, scopeChannel), ManageTab.General,
+            guild => guild.GuildSettings.KeepUpdateMessages = keep);
+    }
+
+    [DoUserCheck]
     [ComponentInteraction(ServerSettingsPanelBuilder.ResetOverridesButtonId + ":*")]
     public async Task HandleResetOverridesAsync(string ownerScope)
     {

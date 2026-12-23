@@ -163,6 +163,17 @@ server-reset-overrides-done =
         [one] { $count } project or creator
        *[other] { $count } projects and creators
     } :white_check_mark:
+server-cleanup-title = Cleanup
+server-keep-messages = Old update messages
+server-keep-messages-all = All are kept
+server-keep-messages-value = { $count ->
+        [one] Only the newest update message of each project is kept in its channel
+       *[other] Only the newest { $count } update messages of each project are kept in its channel
+    }
+server-keep-messages-title = Old update messages
+server-keep-messages-input = Update messages to keep per project
+server-keep-messages-placeholder = Keep all
+server-keep-messages-hint = When a new update is posted, older update messages of the same project in that channel are deleted. From 1 to { $max }, leave empty to keep all.
 server-milestones-title = Download milestones
 server-milestones = Milestone messages
 server-milestones-enabled = Sent when a project reaches a download milestone
@@ -199,6 +210,7 @@ button-back = Back
 button-unsubscribe = Unsubscribe
 button-confirm = Confirm
 button-cancel = Cancel
+button-delete = Delete
 button-all-channels = All channels
 removal-cancelled = Cancelled, nothing was removed
 
@@ -211,6 +223,17 @@ channel-settings-description = { $count ->
 channel-settings-parent-hint = Filters not set here come from { $channel }
 channel-settings-reset = Reset channel defaults
 channel-settings-reset-done = Channel defaults reset :white_check_mark:
+
+## /clear-messages
+clear-confirm-all = Delete all messages I sent among the last { $limit } messages in { $channel }? Messages older than 14 days are deleted one by one and may take a while. This can't be undone.
+clear-confirm-project = Delete my messages about **{ $title }** in { $channel } (among the last { $limit } messages, plus every update message about it I remember sending there)? Messages older than 14 days are deleted one by one and may take a while. This can't be undone.
+clear-running = Deleting messages…
+clear-done = { $count ->
+        [one] Deleted { $count } message in { $channel } :white_check_mark:
+       *[other] Deleted { $count } messages in { $channel } :white_check_mark:
+    }
+clear-done-failed = Deleted { $count } messages in { $channel }, { $failed } could not be deleted (already deleted or no access)
+clear-cancelled = Cancelled, nothing was deleted
 
 ## Charts
 chart-caption-downloads = Downloads of **{ $title }** per { $range ->

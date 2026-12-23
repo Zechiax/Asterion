@@ -97,4 +97,12 @@ public class GuildSettings
     }
 
     public string? SerializedDefaultGameVersionFilter { get; private set; }
+
+    public const int MaxKeptUpdateMessages = 50;
+
+    /// <summary>
+    ///     How many update messages of a project the bot keeps in a channel, older ones are deleted when a new one is
+    ///     sent. Null = keep all messages.
+    /// </summary>
+    public int? KeepUpdateMessages { get; set; }
 }

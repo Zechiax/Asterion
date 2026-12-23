@@ -32,6 +32,7 @@ public class DataContext : DbContext
     public virtual DbSet<ModrinthFollow> ModrinthFollows { get; set; } = null!;
     public virtual DbSet<FollowProject> FollowProjects { get; set; } = null!;
     public virtual DbSet<ChannelSettings> ChannelSettings { get; set; } = null!;
+    public virtual DbSet<SentMessage> SentMessages { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -90,6 +91,14 @@ public class DataContext : DbContext
             e.HasIndex(c => new { c.GuildId, c.ChannelId }).IsUnique();
             e.HasIndex(c => c.ChannelId);
             e.HasIndex(c => new { c.GuildId, c.ParentChannelId });
+        });
+
+        modelBuilder.Entity<SentMessage>(e =>
+        {
+            // Used to find the older update messages of a project in a channel
+            e.HasIndex(m => new { m.ChannelId, m.ProjectId });
+            e.HasIndex(m => m.GuildId);
+            e.HasIndex(m => m.SentAt);
         });
 
         // A guild can follow a target only once

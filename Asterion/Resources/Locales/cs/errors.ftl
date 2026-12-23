@@ -45,6 +45,8 @@ error-changelog-length-invalid = Zadej prosím číslo od { $min } do { $max }, 
 error-danger-not-confirmed = Potvrzovací slovo „{ $word }“ nebylo zadáno, nic nebylo odstraněno
 error-game-versions-invalid = Tyto verze Minecraftu Modrinth nezná: { $versions }. Použij verze jako 1.21.1 nebo 26.3, vzory jako 1.21.x, nejvýše { $max } položek, nebo „all“. Nic nebylo změněno.
 error-game-versions-too-many = Můžeš nastavit nejvýše { $max } verzí hry najednou. Pro pokrytí více verzí použij vzory jako 1.21.x. Nic nebylo změněno.
+error-keep-messages-invalid = Zadej prosím číslo od 1 do { $max }, nebo pole nech prázdné pro uchování všech zpráv
+error-clear-no-permission = Nemohu mazat zprávy v { $channel }, potřebuji kanál vidět a číst historii zpráv
 
 ## Warnings
 warning-bot-cannot-send = Nemám oprávnění posílat zprávy v { $channel }, dej mi prosím potřebná oprávnění

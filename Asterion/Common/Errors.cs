@@ -55,6 +55,16 @@ public static class Errors
         return new StatusCard(StatusKind.Error, "error-game-versions-too-many", new { max });
     }
 
+    public static StatusCard ClearNoPermission(string channelMention)
+    {
+        return new StatusCard(StatusKind.Error, "error-clear-no-permission", new { channel = channelMention });
+    }
+
+    public static StatusCard KeepMessagesInvalid(int max)
+    {
+        return new StatusCard(StatusKind.Error, "error-keep-messages-invalid", new { max });
+    }
+
     /// <param name="wait">Roughly how long until there is enough data</param>
     public static StatusCard NotEnoughData(TimeSpan wait)
     {

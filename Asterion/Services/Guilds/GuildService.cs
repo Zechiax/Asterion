@@ -76,6 +76,7 @@ public class GuildService : IGuildService
 
         // Not related to the guild by a foreign key, removed by hand
         db.ChannelSettings.RemoveRange(await db.ChannelSettings.Where(c => c.GuildId == guildId).ToListAsync(ct));
+        db.SentMessages.RemoveRange(await db.SentMessages.Where(m => m.GuildId == guildId).ToListAsync(ct));
 
         // Cascades to the follows' FollowProject rows and to the PendingNotification rows
         db.ModrinthEntries.RemoveRange(entries);

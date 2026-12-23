@@ -32,6 +32,9 @@ Only versions published after you subscribed are posted.
 | **Milestone channel override** | Where this project's milestone messages go. Leave it empty to use the server's **Milestone channel**. Shown only while milestones are on for the server and for this subscription. |
 | **Release types** | Which versions are posted: Alpha, Beta, Release. Leave it empty to use the server's [Default filters](/guides/manage#default-filters). |
 | **Loaders** | Only post versions for these loaders. Leave it empty to use the server's [Default filters](/guides/manage#default-filters). When the server has default loaders set, pick **All loaders (ignore server default)** to post every loader for this project. Shown only if the project lists loaders or the server has default loaders set. |
+| **Game versions** | Click **Change** and type the Minecraft versions to post, e.g. `1.21.1, 26.3` or `1.21.x`. Leave it empty to use the [channel's](/guides/manage#channel-defaults) or the server's default, type `all` to post every game version. |
+
+The channel can also be a thread or a forum post, e.g. one post per mod in a forum.
 
 The **Milestones: on** button turns download milestones off for this project. While milestones are off for the
 server, it shows **Milestones: off on this server** and can't be clicked.

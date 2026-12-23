@@ -1,6 +1,7 @@
 ﻿using Asterion.Interfaces;
 using Asterion.Modules;
 using Asterion.Services;
+using Asterion.Services.Messages;
 using Asterion.Services.Modrinth;
 using Asterion.Services.Notifications;
 using Discord.Interactions;
@@ -38,6 +39,8 @@ public class FollowModuleTests
             .AddSingleton<ProjectStatisticsManager>()
             .AddSingleton<UpdateDetectionService>()
             .AddSingleton<ModrinthService>()
+            .AddSingleton(client)
+            .AddSingleton<BotMessageCleaner>()
             .BuildServiceProvider();
 
         var follow = await interactions.AddModuleAsync<FollowModule>(services);
@@ -47,6 +50,7 @@ public class FollowModuleTests
         var manage = await interactions.AddModuleAsync<ManageInteractionModule>(services);
         await interactions.AddModuleAsync<ServerSettingsInteractionModule>(services);
         await interactions.AddModuleAsync<FilterModalInteractionModule>(services);
+        var clear = await interactions.AddModuleAsync<ClearMessagesModule>(services);
         await interactions.AddModuleAsync<LegacySettingsInteractionModule>(services);
 
         using (Assert.EnterMultipleScope())
@@ -56,6 +60,7 @@ public class FollowModuleTests
             Assert.That(unfollow.SlashGroupName, Is.EqualTo("unfollow"));
             Assert.That(unfollow.SlashCommands.Select(c => c.Name), Is.EquivalentTo(new[] { "user" }));
             Assert.That(manage.SlashCommands.Select(c => c.Name), Is.EquivalentTo(new[] { "manage" }));
+            Assert.That(clear.SlashCommands.Select(c => c.Name), Is.EquivalentTo(new[] { "clear-messages" }));
         }
     }
 }

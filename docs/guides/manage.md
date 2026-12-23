@@ -6,9 +6,20 @@
 
 - **Projects** and **Creators** tabs: Administrators and members with the manage role.
 - **General** and **Notifications** tabs: Administrators only. For everyone else these tabs are greyed out.
+- **Channel** tab (only with `/manage channel:`): Administrators and members with the manage role.
 
 The panel is only visible to you. If someone else clicks its buttons, they get "Only the user who executed the
 command can use this". They can run `/manage` themselves.
+
+## One channel only
+
+`/manage channel:#updates` limits the **Projects** and **Creators** tabs to what is sent to that channel. You can pick
+any channel from any channel, e.g. run it in a bot commands channel to manage `#mod-updates`.
+
+Pick a **forum** to see the subscriptions in all of its posts. Posts the bot hasn't seen yet (archived before this
+feature) show up once the bot has posted an update in them or once `/manage` is opened for the forum.
+
+The extra **Channel** tab sets [channel defaults](#channel-defaults). **All channels** goes back to the whole server.
 
 ## Projects
 
@@ -38,6 +49,7 @@ Lists the Modrinth users this server follows, with their channel, events and how
 | **Default ping role** | Pinged on every update. Each subscription or follow can use another role instead. Empty means nobody is pinged. |
 | **Language** | Language of the bot's messages. By default it follows the server's language in Discord. English is the only language for now. |
 | **Subscribe button** | Show or hide the **Subscribe** button under `/search` results. `/random` always shows it. |
+| **Old update messages** | Keep only the newest 1 to 50 update messages of each project in its channel. When a new version is posted, the older update messages of that project in that channel are deleted in the background. Empty (default) keeps all. Only messages sent after this setting existed are deleted. |
 
 ### Remove everything
 
@@ -74,9 +86,22 @@ and followed creators. Each subscription and follow can still override them in i
 | --- | --- |
 | **Release types** | Which versions are posted by default: Alpha, Beta, Release. All three are on by default. Keep at least one. |
 | **Loaders** | Only post versions for these loaders by default. Leave it empty to post all of them. |
+| **Game versions** | Only post versions for these Minecraft versions by default, e.g. `1.21.1, 26.3`. `1.21.x` matches every 1.21 version. Leave it empty to post all of them. |
 
-Click **Reset all overrides**, then **Confirm**, to clear custom release and loader filters on all subscriptions and
-follows so they use the server defaults again.
+Click **Reset all overrides**, then **Confirm**, to clear custom release, loader and game version filters on all
+subscriptions and follows so they use the channel or server defaults again.
+
+### Channel defaults
+
+Run `/manage channel:` with a channel or forum and open the **Channel** tab to set **Release types**, **Loaders** and
+**Game versions** for everything sent to that channel. They apply in this order, each filter on its own:
+
+1. The subscription's or follow's own setting
+2. The channel's default (for a thread or forum post: the post's own, then the forum's)
+3. The server's [default filters](#default-filters)
+
+So a forum with one post per mod can have its own defaults, while a normal text channel keeps the server's.
+**Reset channel defaults** removes them again.
 
 ### Download milestones
 

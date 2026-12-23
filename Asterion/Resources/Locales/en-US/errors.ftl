@@ -37,6 +37,8 @@ error-changelog-length-invalid = Please enter a number from { $min } to { $max }
 error-danger-not-confirmed = You didn't type "{ $word }", nothing was removed
 error-game-versions-invalid = These are not Minecraft versions Modrinth knows: { $versions }. Use versions like 1.21.1 or 26.3, patterns like 1.21.x, at most { $max }, or "all". Nothing was changed.
 error-game-versions-too-many = You can set at most { $max } game versions at once. Use patterns like 1.21.x to cover multiple versions. Nothing was changed.
+error-keep-messages-invalid = Please enter a number from 1 to { $max }, or leave it empty to keep all messages
+error-clear-no-permission = I can't delete messages in { $channel }, I need to see the channel and read its message history
 
 ## Warnings
 warning-bot-cannot-send = I don't have permission to send messages in { $channel }, please give me the required permissions

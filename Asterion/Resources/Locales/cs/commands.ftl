@@ -7,6 +7,15 @@ command-manage =
 command-manage-channel =
     .description = Zobrazit jen to, co chodí do tohoto kanálu nebo fóra, a nastavit jeho výchozí filtry
 
+command-clear-messages =
+    .description = Smaže zprávy bota v kanálu — všechny nebo jen o jednom projektu
+command-clear-messages-channel =
+    .description = Kanál, vlákno nebo příspěvek ve fóru k vyčištění, výchozí je tento kanál
+command-clear-messages-project =
+    .description = Smazat jen zprávy o tomto projektu (ID, slug nebo odkaz)
+command-clear-messages-limit =
+    .description = Kolik posledních zpráv kanálu prohledat, výchozí je 100
+
 command-follow =
     .description = Sleduj tvůrce na Modrinthu a dostávej zprávy o všech jejich projektech
 command-follow-user =

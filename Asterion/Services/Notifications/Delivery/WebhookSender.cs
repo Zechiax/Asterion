@@ -16,7 +16,7 @@ public class WebhookSender : INotificationSender
 
     public bool CanHandle(DeliveryTarget target) => target is WebhookDeliveryTarget;
 
-    public async Task SendAsync(DeliveryTarget target, NotificationContent content, CancellationToken ct)
+    public async Task<ulong?> SendAsync(DeliveryTarget target, NotificationContent content, CancellationToken ct)
     {
         var webhookTarget = (WebhookDeliveryTarget)target;
 
@@ -28,7 +28,7 @@ public class WebhookSender : INotificationSender
 
         try
         {
-            await client.SendMessageAsync(content.PingText, embeds: new[] { content.Embed },
+            return await client.SendMessageAsync(content.PingText, embeds: new[] { content.Embed },
                 components: content.Components);
         }
         catch (Exception ex)

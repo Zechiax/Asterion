@@ -51,9 +51,16 @@ Options in `[brackets]` are optional. "Manage role" means Administrator or the r
 
 | Command | Options | Who can use it |
 | --- | --- | --- |
-| `/manage` | | Manage role |
+| `/manage` | `[channel]` | Manage role |
+| `/clear-messages` | `[channel]` `[project]` `[limit]` | Manage role |
 
-Subscribed projects, followed creators and server settings. See [The /manage panel](/guides/manage).
+- `/manage`: subscribed projects, followed creators and server settings. See [The /manage panel](/guides/manage).
+  With `channel`, only what is sent to that channel or forum, and its [channel defaults](/guides/manage#channel-defaults).
+- `/clear-messages`: delete messages the bot sent, after you confirm. `channel` is the current channel if not set.
+  With `project`, only messages about that project (also older update messages the bot remembers sending there).
+  `limit` is how many of the channel's latest messages are looked through, 100 by default, at most 1000. The bot
+  deletes its own messages without extra permissions; with **Manage Messages** it bulk-deletes messages younger than
+  14 days (older messages are deleted one by one).
 
 ## Other
 

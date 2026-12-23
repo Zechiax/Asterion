@@ -3,7 +3,7 @@ name: PR title
 # PR titles become the squash commit message and drive Release Drafter's categories and version,
 # so they must follow Conventional Commits, e.g. "feat: add follows", "fix(lists): ...", "feat!: ..."
 on:
-  pull_request_target:
+  pull_request:
     types: [ opened, edited, synchronize, reopened ]
 
 permissions:

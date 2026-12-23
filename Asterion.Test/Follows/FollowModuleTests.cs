@@ -26,6 +26,7 @@ public class FollowModuleTests
             .AddSingleton(Substitute.For<IFollowService>())
             .AddSingleton(Substitute.For<IGuildService>())
             .AddSingleton(Substitute.For<ISubscriptionService>())
+            .AddSingleton(Substitute.For<IChannelSettingsService>())
             .AddSingleton(Substitute.For<IModrinthClient>())
             // The real ModrinthService, built from substitutes, it is never called
             .AddLogging()
@@ -45,6 +46,7 @@ public class FollowModuleTests
         await interactions.AddModuleAsync<EntryInteractionModule>(services);
         var manage = await interactions.AddModuleAsync<ManageInteractionModule>(services);
         await interactions.AddModuleAsync<ServerSettingsInteractionModule>(services);
+        await interactions.AddModuleAsync<FilterModalInteractionModule>(services);
         await interactions.AddModuleAsync<LegacySettingsInteractionModule>(services);
 
         using (Assert.EnterMultipleScope())

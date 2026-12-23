@@ -69,6 +69,8 @@ settings-loader-filter = Loaders
 settings-loader-placeholder = All loaders
 settings-loader-placeholder-default = Server default ({ $value })
 settings-loader-all-override = All loaders (ignore server default)
+settings-release-placeholder-channel = Channel default ({ $value })
+settings-loader-placeholder-channel = Channel default ({ $value })
 settings-game-version-filter = Game versions
 settings-game-version-all = All game versions
 settings-game-version-default = Server default ({ $value })
@@ -84,6 +86,8 @@ settings-channel-none = Not set
 ## Manage panel
 manage-tab-general = General
 manage-tab-notifications = Notifications
+manage-tab-channel = Channel
+manage-scope-note = Only what is sent to { $channel } (and its threads and forum posts)
 manage-add-project-title = Add project
 manage-add-project-input = Project
 manage-add-project-placeholder = Slug, ID or link, e.g. sodium
@@ -147,7 +151,7 @@ changelog-style-nochangelog = No changelog
 server-default-filters = Default filters
 server-default-filters-summary = { $releases } · { $loaders } · { $versions }
 server-default-filters-title = Default filters
-server-default-filters-description = Applied to all subscribed projects and followed creators unless overridden in their own settings
+server-default-filters-description = Applied to all subscribed projects and followed creators unless overridden by their channel (`/manage channel:`) or in their own settings
 server-reset-overrides = Reset all overrides
 server-reset-overrides-confirm =
     Reset custom release, loader and game version filters on { $count ->
@@ -195,7 +199,18 @@ button-back = Back
 button-unsubscribe = Unsubscribe
 button-confirm = Confirm
 button-cancel = Cancel
+button-all-channels = All channels
 removal-cancelled = Cancelled, nothing was removed
+
+## Channel defaults (/manage channel:)
+channel-settings-title = Channel defaults: { $channel }
+channel-settings-description = { $count ->
+        [one] Applies to the { $count } subscription or follow that sends here
+       *[other] Applies to the { $count } subscriptions and follows that send here
+    } (also in threads and forum posts of this channel), unless they set their own filters.
+channel-settings-parent-hint = Filters not set here come from { $channel }
+channel-settings-reset = Reset channel defaults
+channel-settings-reset-done = Channel defaults reset :white_check_mark:
 
 ## Charts
 chart-caption-downloads = Downloads of **{ $title }** per { $range ->

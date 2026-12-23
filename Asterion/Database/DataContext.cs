@@ -31,6 +31,7 @@ public class DataContext : DbContext
     public virtual DbSet<PendingNotification> PendingNotifications { get; set; } = null!;
     public virtual DbSet<ModrinthFollow> ModrinthFollows { get; set; } = null!;
     public virtual DbSet<FollowProject> FollowProjects { get; set; } = null!;
+    public virtual DbSet<ChannelSettings> ChannelSettings { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -79,6 +80,17 @@ public class DataContext : DbContext
             .Ignore(f => f.LoaderFilter);
         modelBuilder.Entity<ModrinthFollow>()
             .Ignore(f => f.GameVersionFilter);
+
+        modelBuilder.Entity<ChannelSettings>(e =>
+        {
+            e.Ignore(c => c.LoaderFilter);
+            e.Ignore(c => c.GameVersionFilter);
+            e.Ignore(c => c.HasFilters);
+            // One row per channel; also used to find the rows of a guild
+            e.HasIndex(c => new { c.GuildId, c.ChannelId }).IsUnique();
+            e.HasIndex(c => c.ChannelId);
+            e.HasIndex(c => new { c.GuildId, c.ParentChannelId });
+        });
 
         // A guild can follow a target only once
         modelBuilder.Entity<ModrinthFollow>()

@@ -74,6 +74,9 @@ public class GuildService : IGuildService
             .Concat(follows.SelectMany(f => f.Projects).Select(fp => fp.ProjectId))
             .ToList();
 
+        // Not related to the guild by a foreign key, removed by hand
+        db.ChannelSettings.RemoveRange(await db.ChannelSettings.Where(c => c.GuildId == guildId).ToListAsync(ct));
+
         // Cascades to the follows' FollowProject rows and to the PendingNotification rows
         db.ModrinthEntries.RemoveRange(entries);
         db.ModrinthFollows.RemoveRange(follows);

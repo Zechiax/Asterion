@@ -181,7 +181,7 @@ public class ModrinthModule : AsterionInteractionModuleBase
                 new { title = Format.Sanitize(result.Project!.Title), channel = channel.Mention });
         });
 
-        if (!BotCanSendIn(channel.Id))
+        if (!await BotCanSendInAsync(channel.Id))
             await SendStatusAsync(Warnings.BotCannotSend(channel.Mention));
     }
 

@@ -4,6 +4,8 @@
 
 command-manage =
     .description = Spravuj odebírané projekty, sledované tvůrce a nastavení serveru
+command-manage-channel =
+    .description = Zobrazit jen to, co chodí do tohoto kanálu nebo fóra, a nastavit jeho výchozí filtry
 
 command-follow =
     .description = Sleduj tvůrce na Modrinthu a dostávej zprávy o všech jejich projektech

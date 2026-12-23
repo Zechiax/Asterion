@@ -9,12 +9,12 @@ public interface INotificationScheduler
 {
     /// <summary>
     ///     Adds PendingNotification rows to the given DataContext for every entry that
-    ///     should be notified about this version, applying release/loader filters.
+    ///     should be notified about this version, applying release, loader and game version filters (subscription → channel → server).
     /// </summary>
     void EnqueueForEntries(DataContext db, Project project, Version version, IEnumerable<ModrinthEntry> candidateEntries);
 
     /// <summary>
-    ///     Adds update PendingNotification rows for follows that track this project, applying release/loader filters.
+    ///     Adds update PendingNotification rows for follows that track this project, applying release, loader and game version filters (subscription → channel → server).
     ///     Sends at most one row per guild: guilds in <paramref name="guildIdsWithEntry" /> are skipped (the manual
     ///     entry wins), and only the first matching follow of a guild gets a row.
     /// </summary>

@@ -11,8 +11,8 @@ using Modrinth;
 namespace Asterion.Modules;
 
 /// <summary>
-///     The game version modals of the subscription and follow settings. Kept apart from their panels' modules:
-///     <see cref="DoUserCheck" /> only works for buttons and menus, so the owner in the modal's custom ID
+///     The game version modals of the subscription, follow and channel settings. Kept apart from their panels'
+///     modules: <see cref="DoUserCheck" /> only works for buttons and menus, so the owner in the modal's custom ID
 ///     (<c>{id}:{ownerId}:…</c>) is checked here.
 /// </summary>
 [RequireContext(ContextType.Guild)]
@@ -26,47 +26,61 @@ public class FilterModalInteractionModule(
     ISubscriptionService subscriptionService,
     IFollowService followService,
     IModrinthClient modrinthClient,
-    ModrinthService modrinthService)
+    ModrinthService modrinthService,
+    IChannelSettingsService channelSettingsService)
     : AsterionInteractionModuleBase(localizationService, cultureProvider)
 {
     [ModalInteraction(EntryInteractionModule.GameVersionModalId + ":*:*:*")]
-    public async Task HandleEntryGameVersionsAsync(ulong ownerId, string projectId, int listPage, RawModal _)
+    public async Task HandleEntryGameVersionsAsync(ulong ownerId, string projectId, string listPage, RawModal _)
     {
         var filter = await DeferAndReadFilterAsync(ownerId);
         if (filter is null)
             return;
 
+        var list = ListPosition.Parse(listPage);
         var entry = await subscriptionService.UpdateSubscriptionAsync(Context.Guild.Id, projectId,
             e => e.GameVersionFilter = filter.Filter);
         if (entry is null)
         {
-            await ShowListAsync(ownerId, ManageTab.Projects, listPage, Loc("entry-not-found"));
+            await ShowListAsync(ownerId, ManageTab.Projects, list, Loc("entry-not-found"));
             return;
         }
 
-        var panel = await EntryInteractionModule.BuildSettingsPanelAsync(entry, ownerId, listPage, guildService,
-            modrinthClient, LocalizationService, CommandCultureInfo);
+        var panel = await EntryInteractionModule.BuildSettingsPanelAsync(entry, ownerId, list, guildService,
+            modrinthClient, LocalizationService, CommandCultureInfo, channelSettingsService: channelSettingsService);
         await ModifyOriginalResponseAsync(msg => msg.Components = panel);
     }
 
     [ModalInteraction(FollowComponentBuilder.GameVersionModalId + ":*:*:*")]
-    public async Task HandleFollowGameVersionsAsync(ulong ownerId, int followId, int listPage, RawModal _)
+    public async Task HandleFollowGameVersionsAsync(ulong ownerId, int followId, string listPage, RawModal _)
     {
         var filter = await DeferAndReadFilterAsync(ownerId);
         if (filter is null)
             return;
 
+        var list = ListPosition.Parse(listPage);
         var follow = await followService.UpdateSettingsAsync(Context.Guild.Id, followId,
             f => f.GameVersionFilter = filter.Filter);
         if (follow is null)
         {
-            await ShowListAsync(ownerId, ManageTab.Creators, listPage, Loc("follow-not-found"));
+            await ShowListAsync(ownerId, ManageTab.Creators, list, Loc("follow-not-found"));
             return;
         }
 
         var panel = await FollowInteractionModule.BuildSettingsPanelAsync(followService, guildService, follow,
-            ownerId, listPage, LocalizationService, CommandCultureInfo);
+            ownerId, list, LocalizationService, CommandCultureInfo, channelSettingsService: channelSettingsService);
         await ModifyOriginalResponseAsync(msg => msg.Components = panel);
+    }
+
+    [ModalInteraction(ChannelSettingsPanelBuilder.GameVersionModalId + ":*:*")]
+    public async Task HandleChannelGameVersionsAsync(ulong ownerId, ulong channelId, RawModal _)
+    {
+        var filter = await DeferAndReadFilterAsync(ownerId);
+        if (filter is null)
+            return;
+
+        await channelSettingsService.UpdateAsync(Context.Guild.Id, channelId, c => c.GameVersionFilter = filter.Filter);
+        await ShowListAsync(ownerId, ManageTab.Channel, new ListPosition(0, channelId));
     }
 
     /// <summary>
@@ -117,11 +131,12 @@ public class FilterModalInteractionModule(
         return SettingsPanelBuilder.ParseGameVersionInput(text, known);
     }
 
-    private async Task ShowListAsync(ulong ownerId, ManageTab tab, int listPage, string? notice = null)
+    private async Task ShowListAsync(ulong ownerId, ManageTab tab, ListPosition list, string? notice = null)
     {
+        var scope = await ManageScope.ResolveAsync(Context.Guild, list.Channel, channelSettingsService);
         var components = await ManageInteractionModule.BuildPanelAsync(subscriptionService, guildService,
-            followService, Context.Guild.Id, ownerId, tab, listPage, CanManageServerHere, LocalizationService,
-            CommandCultureInfo, notice);
+            followService, Context.Guild.Id, ownerId, tab, list.Page, CanManageServerHere, LocalizationService,
+            CommandCultureInfo, notice, scope, channelSettingsService);
 
         await ModifyOriginalResponseAsync(msg => msg.Components = components);
     }

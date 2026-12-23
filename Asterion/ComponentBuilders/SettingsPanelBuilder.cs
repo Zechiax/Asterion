@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Asterion.Common;
 using Asterion.Database.Models;
 using Asterion.EmbedBuilders;
 using Asterion.Interfaces;
@@ -136,7 +137,7 @@ public static partial class SettingsPanelBuilder
             .WithPlaceholder(placeholder)
             .WithMinValues(optional ? 0 : 1)
             .WithMaxValues(1)
-            .WithChannelTypes(ChannelType.Text, ChannelType.News);
+            .WithChannelTypes(ChannelAccess.SendableChannelTypes);
 
         if (current.HasValue)
             menu.AddDefaultValue(current.Value, SelectDefaultValueType.Channel);
@@ -176,24 +177,35 @@ public static partial class SettingsPanelBuilder
             .AddOption("Release", ((int)ReleaseType.Release).ToString(), isDefault: current?.HasFlag(ReleaseType.Release) == true);
     }
 
+    /// <param name="channelDefaults">Default filters of the channel, shown instead of the server's when it sets one</param>
     public static SettingsField ReleaseFilterField(string customId, ReleaseType? current, GuildSettings guildSettings,
-        ILocalizationService loc, CultureInfo? culture)
+        ILocalizationService loc, CultureInfo? culture, IReleaseFilterable? channelDefaults = null)
     {
-        var placeholder = loc.Get("settings-release-placeholder-default", culture,
-            new { value = FormatReleaseFilter(guildSettings.DefaultReleaseFilter) });
+        var placeholder = channelDefaults?.ReleaseFilter is { } channelReleases
+            ? loc.Get("settings-release-placeholder-channel", culture,
+                new { value = FormatReleaseFilter(channelReleases) })
+            : loc.Get("settings-release-placeholder-default", culture,
+                new { value = FormatReleaseFilter(guildSettings.DefaultReleaseFilter) });
 
         return new SettingsField(loc.Get("settings-release-filter", culture),
             ReleaseFilterMenu(customId, current, placeholder, optional: true));
     }
 
+    /// <param name="channelDefaults">Default filters of the channel, shown instead of the server's when it sets one</param>
     public static SettingsField? LoaderFilterField(string customId, IEnumerable<string> loaders, string[]? current,
-        GuildSettings guildSettings, ILocalizationService loc, CultureInfo? culture)
+        GuildSettings guildSettings, ILocalizationService loc, CultureInfo? culture,
+        IReleaseFilterable? channelDefaults = null)
     {
-        var hasDefaults = guildSettings.DefaultLoaderFilter is { Length: > 0 };
-        var placeholder = hasDefaults
-            ? loc.Get("settings-loader-placeholder-default", culture,
-                new { value = FormatLoaderFilter(guildSettings.DefaultLoaderFilter, loc, culture) })
-            : loc.Get("settings-loader-placeholder", culture);
+        var channelLoaders = channelDefaults?.LoaderFilter;
+        var inherited = channelLoaders ?? guildSettings.DefaultLoaderFilter;
+        var hasDefaults = inherited is { Length: > 0 };
+        var placeholder = channelLoaders is not null
+            ? loc.Get("settings-loader-placeholder-channel", culture,
+                new { value = FormatLoaderFilter(channelLoaders, loc, culture) })
+            : hasDefaults
+                ? loc.Get("settings-loader-placeholder-default", culture,
+                    new { value = FormatLoaderFilter(guildSettings.DefaultLoaderFilter, loc, culture) })
+                : loc.Get("settings-loader-placeholder", culture);
 
         var menu = LoaderFilterMenu(customId, loaders, current, placeholder,
             hasDefaults ? loc.Get("settings-loader-all-override", culture) : null);

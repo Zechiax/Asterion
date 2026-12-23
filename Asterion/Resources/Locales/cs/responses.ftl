@@ -70,6 +70,8 @@ settings-loader-filter = Loadery
 settings-loader-placeholder = Všechny loadery
 settings-loader-placeholder-default = Výchozí nastavení serveru ({ $value })
 settings-loader-all-override = Všechny loadery (ignorovat výchozí nastavení serveru)
+settings-release-placeholder-channel = Výchozí nastavení kanálu ({ $value })
+settings-loader-placeholder-channel = Výchozí nastavení kanálu ({ $value })
 settings-game-version-filter = Verze hry
 settings-game-version-all = Všechny verze hry
 settings-game-version-default = Výchozí nastavení serveru ({ $value })
@@ -85,6 +87,8 @@ settings-channel-none = Nenastaven
 ## Manage panel
 manage-tab-general = Obecné
 manage-tab-notifications = Oznámení
+manage-tab-channel = Kanál
+manage-scope-note = Pouze to, co chodí do { $channel } (včetně jeho vláken a příspěvků ve fóru)
 manage-add-project-title = Přidat projekt
 manage-add-project-input = Projekt
 manage-add-project-placeholder = Slug, ID nebo odkaz, např. sodium
@@ -163,7 +167,7 @@ changelog-style-nochangelog = Bez seznamu změn
 server-default-filters = Výchozí filtry
 server-default-filters-summary = { $releases } · { $loaders } · { $versions }
 server-default-filters-title = Výchozí filtry
-server-default-filters-description = Platí pro všechny odebírané projekty a sledované tvůrce, pokud si je nepřepíší ve vlastním nastavení
+server-default-filters-description = Platí pro všechny odebírané projekty a sledované tvůrce, pokud si je nepřepíší jejich kanál (`/manage channel:`) nebo vlastní nastavení
 server-reset-overrides = Obnovit všechna přepsání
 server-reset-overrides-confirm =
     Obnovit vlastní filtry typů vydání, loaderů a verzí hry u { $count ->
@@ -211,7 +215,19 @@ button-back = Zpět
 button-unsubscribe = Zrušit odběr
 button-confirm = Potvrdit
 button-cancel = Zrušit
+button-all-channels = Všechny kanály
 removal-cancelled = Zrušeno, nic nebylo odstraněno
+
+## Výchozí nastavení kanálu (/manage channel:)
+channel-settings-title = Výchozí filtry kanálu: { $channel }
+channel-settings-description = { $count ->
+        [one] Platí pro { $count } odběr nebo sledování, které sem posílá zprávy
+        [few] Platí pro { $count } odběry a sledování, které sem posílají zprávy
+       *[other] Platí pro { $count } odběrů a sledování, které sem posílají zprávy
+    } (včetně vláken a příspěvků tohoto kanálu), pokud nemají vlastní filtry.
+channel-settings-parent-hint = Nenastavené filtry se dědí z { $channel }
+channel-settings-reset = Obnovit výchozí filtry kanálu
+channel-settings-reset-done = Výchozí filtry kanálu obnoveny :white_check_mark:
 
 ## Charts
 chart-caption-downloads = Stažení projektu **{ $title }** { $range ->

@@ -86,7 +86,7 @@ public class FollowModule(
 
     private async Task WarnIfCannotSendAsync(ITextChannel channel)
     {
-        if (BotCanSendIn(channel.Id))
+        if (await BotCanSendInAsync(channel.Id))
             return;
 
         await SendStatusAsync(Warnings.BotCannotSend(channel.Mention));

@@ -6,6 +6,8 @@
 
 command-manage =
     .description = Manage subscribed projects, followed creators and server settings
+command-manage-channel =
+    .description = Only show what is sent to this channel or forum, and set its default filters
 
 command-follow =
     .description = Follow Modrinth creators and get updates for all of their projects

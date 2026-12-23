@@ -1,5 +1,10 @@
+using Asterion.Database;
 using Asterion.Database.Models;
+using Asterion.Services.Channels;
 using Asterion.Services.Notifications;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Modrinth.Models;
 using Modrinth.Models.Enums.Project;
 using Version = Modrinth.Models.Version;
 
@@ -80,5 +85,84 @@ public class GameVersionFilterTests
             Assert.That(NotificationFilterEvaluator.ShouldNotify(MakeEntry(), MakeVersion(gameVersions: "1.21.1"),
                 settings), Is.False);
         }
+    }
+
+    [Test]
+    public void ChannelDefaultsSitBetweenTheEntryAndTheServer()
+    {
+        var settings = new GuildSettings
+        {
+            DefaultGameVersionFilter = ["1.20.1"], DefaultReleaseFilter = GuildSettings.AllReleaseTypes
+        };
+        var channel = new MergedChannelDefaults(ReleaseType.Release, null, ["1.21.x"]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            // The channel's game versions win over the server's
+            Assert.That(NotificationFilterEvaluator.ShouldNotify(MakeEntry(), MakeVersion(gameVersions: "1.21.1"),
+                settings, channel), Is.True);
+            Assert.That(NotificationFilterEvaluator.ShouldNotify(MakeEntry(), MakeVersion(gameVersions: "1.20.1"),
+                settings, channel), Is.False);
+            // The channel only allows releases
+            Assert.That(NotificationFilterEvaluator.ShouldNotify(MakeEntry(),
+                MakeVersion(ProjectVersionType.Beta, "1.21.1"), settings, channel), Is.False);
+            // The entry's own filter wins over the channel's
+            Assert.That(NotificationFilterEvaluator.ShouldNotify(MakeEntry(["1.20.1"], ReleaseType.Beta),
+                MakeVersion(ProjectVersionType.Beta, "1.20.1"), settings, channel), Is.True);
+        }
+    }
+
+    [Test]
+    public void ThreadsInheritTheFiltersTheyDontSetFromTheirParent()
+    {
+        var forum = new ChannelSettings { GuildId = 1, ChannelId = 10, ReleaseFilter = ReleaseType.Release };
+        forum.GameVersionFilter = ["1.21.1"];
+        var post = new ChannelSettings { GuildId = 1, ChannelId = 11, ParentChannelId = 10 };
+        post.GameVersionFilter = ["26.3"];
+        var rows = new Dictionary<ulong, ChannelSettings> { [10] = forum, [11] = post };
+
+        var merged = ChannelDefaults.Merge(rows, 11);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(merged?.ReleaseFilter, Is.EqualTo(ReleaseType.Release));
+            Assert.That(merged?.GameVersionFilter, Is.EqualTo(new[] { "26.3" }));
+            Assert.That(merged?.LoaderFilter, Is.Null);
+            // A thread with only a parent pointer and a parent without filters has no defaults
+            Assert.That(ChannelDefaults.Merge(new Dictionary<ulong, ChannelSettings>
+            {
+                [11] = new() { GuildId = 1, ChannelId = 11, ParentChannelId = 10 }
+            }, 11), Is.Null);
+            Assert.That(ChannelDefaults.Merge(rows, 99), Is.Null);
+            Assert.That(ChannelDefaults.Merge(rows, null), Is.Null);
+        }
+    }
+
+    [Test]
+    public async Task SchedulerAppliesChannelDefaults()
+    {
+        await using var provider = InMemoryDb.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        await using var db = scope.ServiceProvider.GetRequiredService<DataContext>();
+
+        var forum = new ChannelSettings { GuildId = 100, ChannelId = 500 };
+        forum.GameVersionFilter = ["1.20.1"];
+        db.ChannelSettings.Add(forum);
+        db.ChannelSettings.Add(new ChannelSettings { GuildId = 100, ChannelId = 501, ParentChannelId = 500 });
+        await db.SaveChangesAsync();
+
+        var project = new Project { Id = "project", Title = "Test Project", Team = "team-1" };
+        var version = MakeVersion(gameVersions: "1.21.1");
+
+        // In the forum's post: filtered by the forum's game versions
+        var inForumPost = MakeEntry(entryId: 1, guildId: 100, channel: 501);
+        // Another channel of the same guild: no channel defaults
+        var elsewhere = MakeEntry(entryId: 2, guildId: 100, channel: 600);
+
+        new NotificationScheduler().EnqueueForEntries(db, project, version, [inForumPost, elsewhere]);
+        await db.SaveChangesAsync();
+
+        var rows = await db.PendingNotifications.ToListAsync();
+        Assert.That(rows.Select(r => r.EntryId), Is.EqualTo(new ulong?[] { 2 }));
     }
 }

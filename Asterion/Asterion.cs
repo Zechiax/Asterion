@@ -4,6 +4,7 @@ using Asterion.Configuration;
 using Asterion.Database;
 using Asterion.Interfaces;
 using Asterion.Services;
+using Asterion.Services.Channels;
 using Asterion.Services.Follows;
 using Asterion.Services.Guilds;
 using Asterion.Services.Localization;
@@ -191,6 +192,7 @@ public class Asterion
             .AddSingleton<INotificationScheduler, NotificationScheduler>()
             .AddSingleton<INotificationReader, NotificationReader>()
             .AddSingleton<INotificationSignal, NotificationSignal>()
+            .AddSingleton<IChannelSettingsService, ChannelSettingsService>()
             .AddSingleton<INotificationSender, BotSender>()
             .AddSingleton<INotificationSender, WebhookSender>()
             .AddSingleton<WebhookRateLimiter>()

@@ -27,16 +27,41 @@ public class AsterionInteractionModuleBase(
     }
 
     /// <summary>
-    ///     If the bot can see and send messages in the guild's text channel
+    ///     Injected by Discord.Net (public settable property), used to remember the parent channel of threads
+    /// </summary>
+    public IChannelSettingsService? ChannelSettingsService { get; set; }
+
+    /// <summary>
+    ///     If the bot can see and send messages in the guild's text channel, thread or forum post (cached only)
     /// </summary>
     protected bool BotCanSendIn(ulong channelId)
     {
-        var channel = Context.Guild?.GetTextChannel(channelId);
-        if (channel is null)
+        return Context.Guild is not null && ChannelAccess.BotCanSendIn(Context.Guild, channelId);
+    }
+
+    /// <summary>
+    ///     If the bot can send messages in the channel, thread or forum post, also archived ones. For threads and forum
+    ///     posts the parent channel is remembered, so its default filters apply to them.
+    /// </summary>
+    protected async Task<bool> BotCanSendInAsync(ulong channelId)
+    {
+        if (Context.Guild is null)
             return false;
 
-        var permissions = Context.Guild!.CurrentUser.GetPermissions(channel);
-        return permissions.ViewChannel && permissions.SendMessages;
+        var (canSend, parentId) = await ChannelAccess.BotCanSendInAsync(Context.Client, Context.Guild, channelId);
+        if (canSend && parentId is { } parent && ChannelSettingsService is not null)
+        {
+            try
+            {
+                await ChannelSettingsService.RememberThreadParentAsync(Context.Guild.Id, channelId, parent);
+            }
+            catch (Exception)
+            {
+                // Only an optimisation for the default filters
+            }
+        }
+
+        return canSend;
     }
 
     /// <summary>

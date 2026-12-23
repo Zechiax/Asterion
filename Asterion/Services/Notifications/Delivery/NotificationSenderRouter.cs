@@ -9,7 +9,8 @@ public class NotificationSenderRouter
         _senders = senders;
     }
 
-    public Task SendAsync(DeliveryTarget target, NotificationContent content, CancellationToken ct)
+    /// <returns>ID of the sent message, null if the sender can't tell</returns>
+    public Task<ulong?> SendAsync(DeliveryTarget target, NotificationContent content, CancellationToken ct)
     {
         var sender = _senders.FirstOrDefault(s => s.CanHandle(target));
 

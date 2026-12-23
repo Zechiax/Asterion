@@ -39,9 +39,11 @@ public class FollowInteractionModule(
     /// <param name="listPage">List page the panel was opened from</param>
     /// <param name="ownerId">The only user who can use the panel</param>
     /// <param name="notice">Short note under the title, e.g. "Following X"</param>
+    /// <param name="channelSettingsService">For the defaults of the follow's channel, optional</param>
     public static async Task<MessageComponent> BuildSettingsPanelAsync(IFollowService followService,
-        IGuildService guildService, ModrinthFollow follow, ulong ownerId, int listPage, ILocalizationService loc,
-        CultureInfo? culture, string? notice = null)
+        IGuildService guildService, ModrinthFollow follow, ulong ownerId, ListPosition listPage,
+        ILocalizationService loc, CultureInfo? culture, string? notice = null,
+        IChannelSettingsService? channelSettingsService = null)
     {
         var guild = await guildService.GetGuildAsync(follow.GuildId);
         if (guild is null)
@@ -50,9 +52,11 @@ public class FollowInteractionModule(
 
         var loaders = await GetLoaderOptionsAsync(followService, follow);
         var backButton = ManageInteractionModule.BackButton(ownerId, ManageTab.Creators, listPage, loc, culture);
+        var channelDefaults = await EntryInteractionModule.GetChannelDefaultsAsync(channelSettingsService,
+            follow.GuildId, follow.CustomUpdateChannel);
 
         return FollowComponentBuilder.GetSettingsPanel(follow, loaders, ownerId, listPage, backButton,
-            guild.GuildSettings, loc, culture, notice);
+            guild.GuildSettings, loc, culture, notice, channelDefaults);
     }
 
     /// <summary>
@@ -61,7 +65,7 @@ public class FollowInteractionModule(
     /// </summary>
     /// <param name="listPage">List page the follow's panel was opened from, to go back to it</param>
     /// <param name="page">Page of the projects</param>
-    public static MessageComponent BuildIgnoredProjectsPage(ModrinthFollow follow, ulong ownerId, int listPage,
+    public static MessageComponent BuildIgnoredProjectsPage(ModrinthFollow follow, ulong ownerId, ListPosition listPage,
         int page, ILocalizationService loc, CultureInfo? culture, string? notice = null)
     {
         var projects = follow.Projects
@@ -90,7 +94,7 @@ public class FollowInteractionModule(
     }
 
     [ComponentInteraction(FollowComponentBuilder.IgnoredProjectsButtonId + ":*:*:*:*:*")]
-    public async Task HandleIgnoredProjectsAsync(ulong ownerId, int followId, int listPage, int page, string _)
+    public async Task HandleIgnoredProjectsAsync(ulong ownerId, int followId, string listPage, int page, string _)
     {
         await DeferAsync();
 
@@ -101,12 +105,12 @@ public class FollowInteractionModule(
             return;
         }
 
-        await ModifyOriginalResponseAsync(msg => msg.Components = BuildIgnoredProjectsPage(follow, ownerId, listPage,
-            page, LocalizationService, CommandCultureInfo));
+        await ModifyOriginalResponseAsync(msg => msg.Components = BuildIgnoredProjectsPage(follow, ownerId,
+            ListPosition.Parse(listPage), page, LocalizationService, CommandCultureInfo));
     }
 
     [ComponentInteraction(FollowComponentBuilder.IgnoreToggleButtonId + ":*:*:*:*:*")]
-    public async Task HandleIgnoreToggleAsync(ulong ownerId, int followId, int listPage, int page, string projectId)
+    public async Task HandleIgnoreToggleAsync(ulong ownerId, int followId, string listPage, int page, string projectId)
     {
         await DeferAsync();
 
@@ -130,12 +134,12 @@ public class FollowInteractionModule(
         // Reload, the follow service saves through its own context
         follow = await followService.GetFollowAsync(Context.Guild.Id, followId) ?? follow;
 
-        await ModifyOriginalResponseAsync(msg => msg.Components = BuildIgnoredProjectsPage(follow, ownerId, listPage,
-            page, LocalizationService, CommandCultureInfo, notice));
+        await ModifyOriginalResponseAsync(msg => msg.Components = BuildIgnoredProjectsPage(follow, ownerId,
+            ListPosition.Parse(listPage), page, LocalizationService, CommandCultureInfo, notice));
     }
 
     [ComponentInteraction(FollowComponentBuilder.OpenButtonId + ":*:*:*")]
-    public async Task HandleOpenSettingsAsync(ulong ownerId, int followId, int listPage)
+    public async Task HandleOpenSettingsAsync(ulong ownerId, int followId, string listPage)
     {
         await DeferAsync();
 
@@ -150,7 +154,7 @@ public class FollowInteractionModule(
     }
 
     [ComponentInteraction(FollowComponentBuilder.RemoveButtonId + ":*:*:*")]
-    public async Task HandleRemoveAsync(ulong ownerId, int followId, int listPage)
+    public async Task HandleRemoveAsync(ulong ownerId, int followId, string listPage)
     {
         await DeferAsync();
 
@@ -162,12 +166,12 @@ public class FollowInteractionModule(
         }
 
         await ModifyOriginalResponseAsync(msg =>
-            msg.Components = FollowComponentBuilder.GetRemoveConfirmPanel(follow, ownerId, listPage, LocalizationService,
-                CommandCultureInfo));
+            msg.Components = FollowComponentBuilder.GetRemoveConfirmPanel(follow, ownerId,
+                ListPosition.Parse(listPage), LocalizationService, CommandCultureInfo));
     }
 
     [ComponentInteraction(FollowComponentBuilder.RemoveConfirmButtonId + ":*:*:*")]
-    public async Task HandleRemoveConfirmAsync(ulong ownerId, int followId, int listPage)
+    public async Task HandleRemoveConfirmAsync(ulong ownerId, int followId, string listPage)
     {
         await DeferAsync();
 
@@ -183,13 +187,13 @@ public class FollowInteractionModule(
     }
 
     [ComponentInteraction(FollowComponentBuilder.RemoveCancelButtonId + ":*:*:*")]
-    public Task HandleRemoveCancelAsync(ulong ownerId, int followId, int listPage)
+    public Task HandleRemoveCancelAsync(ulong ownerId, int followId, string listPage)
     {
         return UpdateAsync(ownerId, followId, listPage, _ => { });
     }
 
     [ComponentInteraction(FollowComponentBuilder.ChannelMenuId + ":*:*:*")]
-    public async Task HandleChannelSelectionAsync(ulong ownerId, int followId, int listPage, string[] selectedValues)
+    public async Task HandleChannelSelectionAsync(ulong ownerId, int followId, string listPage, string[] selectedValues)
     {
         // The picker requires a channel, redraw the saved state in case nothing was selected
         var channelId = SettingsPanelBuilder.ParseSelectedId(selectedValues);
@@ -203,7 +207,7 @@ public class FollowInteractionModule(
     }
 
     [ComponentInteraction(FollowComponentBuilder.NewProjectChannelMenuId + ":*:*:*")]
-    public async Task HandleNewProjectChannelSelectionAsync(ulong ownerId, int followId, int listPage,
+    public async Task HandleNewProjectChannelSelectionAsync(ulong ownerId, int followId, string listPage,
         string[] selectedValues)
     {
         var channelId = SettingsPanelBuilder.ParseSelectedId(selectedValues);
@@ -219,7 +223,7 @@ public class FollowInteractionModule(
     }
 
     [ComponentInteraction(FollowComponentBuilder.MilestoneChannelMenuId + ":*:*:*")]
-    public async Task HandleMilestoneChannelSelectionAsync(ulong ownerId, int followId, int listPage,
+    public async Task HandleMilestoneChannelSelectionAsync(ulong ownerId, int followId, string listPage,
         string[] selectedValues)
     {
         var channelId = SettingsPanelBuilder.ParseSelectedId(selectedValues);
@@ -237,10 +241,10 @@ public class FollowInteractionModule(
     /// <summary>
     ///     Saves the channel if the bot can send messages there, otherwise shows the saved state with a warning
     /// </summary>
-    private async Task SetChannelAsync(ulong ownerId, int followId, int listPage, ulong channelId,
+    private async Task SetChannelAsync(ulong ownerId, int followId, string listPage, ulong channelId,
         Action<ModrinthFollow> update)
     {
-        if (!BotCanSendIn(channelId))
+        if (!await BotCanSendInAsync(channelId))
         {
             // Show the panel again, so the picker goes back to the saved channel
             await UpdateAsync(ownerId, followId, listPage, _ => { });
@@ -252,21 +256,21 @@ public class FollowInteractionModule(
     }
 
     [ComponentInteraction(FollowComponentBuilder.PingRoleMenuId + ":*:*:*")]
-    public Task HandlePingRoleSelectionAsync(ulong ownerId, int followId, int listPage, string[] selectedValues)
+    public Task HandlePingRoleSelectionAsync(ulong ownerId, int followId, string listPage, string[] selectedValues)
     {
         var roleId = SettingsPanelBuilder.ParseSelectedId(selectedValues);
         return UpdateAsync(ownerId, followId, listPage, f => f.CustomPingRole = roleId);
     }
 
     [ComponentInteraction(FollowComponentBuilder.NewProjectPingRoleMenuId + ":*:*:*")]
-    public Task HandleNewProjectPingRoleSelectionAsync(ulong ownerId, int followId, int listPage, string[] selectedValues)
+    public Task HandleNewProjectPingRoleSelectionAsync(ulong ownerId, int followId, string listPage, string[] selectedValues)
     {
         var roleId = SettingsPanelBuilder.ParseSelectedId(selectedValues);
         return UpdateAsync(ownerId, followId, listPage, f => f.NewProjectPingRole = roleId);
     }
 
     [ComponentInteraction(FollowComponentBuilder.EventsMenuId + ":*:*:*")]
-    public Task HandleEventsSelectionAsync(ulong ownerId, int followId, int listPage, string[] selectedValues)
+    public Task HandleEventsSelectionAsync(ulong ownerId, int followId, string listPage, string[] selectedValues)
     {
         var events = FollowEvents.None;
         foreach (var value in selectedValues)
@@ -277,20 +281,36 @@ public class FollowInteractionModule(
     }
 
     [ComponentInteraction(FollowComponentBuilder.ReleaseMenuId + ":*:*:*")]
-    public Task HandleReleaseFilterSelectionAsync(ulong ownerId, int followId, int listPage, string[] selectedValues)
+    public Task HandleReleaseFilterSelectionAsync(ulong ownerId, int followId, string listPage, string[] selectedValues)
     {
         var releaseFilter = SettingsPanelBuilder.ParseReleaseFilter(selectedValues);
         return UpdateAsync(ownerId, followId, listPage, f => f.ReleaseFilter = releaseFilter);
     }
 
     [ComponentInteraction(FollowComponentBuilder.LoaderMenuId + ":*:*:*")]
-    public Task HandleLoaderFilterSelectionAsync(ulong ownerId, int followId, int listPage, string[] selectedValues)
+    public Task HandleLoaderFilterSelectionAsync(ulong ownerId, int followId, string listPage, string[] selectedValues)
     {
         var loaderFilter = SettingsPanelBuilder.ParseLoaderFilter(selectedValues);
         return UpdateAsync(ownerId, followId, listPage, f => f.LoaderFilter = loaderFilter);
     }
 
-    private async Task UpdateAsync(ulong ownerId, int followId, int listPage, Action<ModrinthFollow> update)
+    [ComponentInteraction(FollowComponentBuilder.GameVersionButtonId + ":*:*:*")]
+    public async Task HandleGameVersionButtonAsync(ulong ownerId, int followId, string listPage)
+    {
+        var follow = await followService.GetFollowAsync(Context.Guild.Id, followId);
+        if (follow is null)
+        {
+            await DeferAsync();
+            await ShowResultAsync(ownerId, listPage, LocalizationService.Get("follow-not-found", CommandCultureInfo));
+            return;
+        }
+
+        await RespondWithModalAsync(SettingsPanelBuilder.BuildGameVersionModal(
+            $"{FollowComponentBuilder.GameVersionModalId}:{ownerId}:{followId}:{listPage}", follow.GameVersionFilter,
+            false, LocalizationService, CommandCultureInfo));
+    }
+
+    private async Task UpdateAsync(ulong ownerId, int followId, string listPage, Action<ModrinthFollow> update)
     {
         await DeferAsync();
 
@@ -304,21 +324,24 @@ public class FollowInteractionModule(
         await ShowPanelAsync(follow, ownerId, listPage);
     }
 
-    private async Task ShowPanelAsync(ModrinthFollow follow, ulong ownerId, int listPage)
+    private async Task ShowPanelAsync(ModrinthFollow follow, ulong ownerId, string listPage)
     {
-        var panel = await BuildSettingsPanelAsync(followService, guildService, follow, ownerId, listPage,
-            LocalizationService, CommandCultureInfo);
+        var panel = await BuildSettingsPanelAsync(followService, guildService, follow, ownerId,
+            ListPosition.Parse(listPage), LocalizationService, CommandCultureInfo,
+            channelSettingsService: ChannelSettingsService);
         await ModifyOriginalResponseAsync(msg => msg.Components = panel);
     }
 
     /// <summary>
     ///     Goes back to the list with the text as a note
     /// </summary>
-    private async Task ShowResultAsync(ulong ownerId, int listPage, string text)
+    private async Task ShowResultAsync(ulong ownerId, string listPage, string text)
     {
+        var list = ListPosition.Parse(listPage);
+        var scope = await ManageScope.ResolveAsync(Context.Guild, list.Channel, ChannelSettingsService);
         var components = await ManageInteractionModule.BuildPanelAsync(subscriptionService, guildService,
-            followService, Context.Guild.Id, ownerId, ManageTab.Creators, listPage, CanManageServerHere,
-            LocalizationService, CommandCultureInfo, text);
+            followService, Context.Guild.Id, ownerId, ManageTab.Creators, list.Page, CanManageServerHere,
+            LocalizationService, CommandCultureInfo, text, scope, ChannelSettingsService);
 
         await ModifyOriginalResponseAsync(msg => msg.Components = components);
     }

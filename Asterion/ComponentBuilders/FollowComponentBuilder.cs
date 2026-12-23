@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using Asterion.Common;
 using Asterion.Database.Models;
 using Asterion.EmbedBuilders;
 using Asterion.Interfaces;
@@ -19,6 +20,8 @@ public static class FollowComponentBuilder
     public const string EventsMenuId = "follow_events";
     public const string ReleaseMenuId = "follow_release";
     public const string LoaderMenuId = "follow_loader";
+    public const string GameVersionButtonId = "follow-gv";
+    public const string GameVersionModalId = "follow-gv-modal";
     public const string OpenButtonId = "follow-open";
     public const string RemoveButtonId = "follow-remove";
     public const string RemoveConfirmButtonId = "follow-remove-confirm";
@@ -35,9 +38,10 @@ public static class FollowComponentBuilder
     /// <param name="backButton">Button back to the list</param>
     /// <param name="notice">Short note under the title, e.g. "Following X"</param>
     /// <param name="guildSettings">Server settings for milestones and default filter placeholders</param>
+    /// <param name="channelDefaults">Default filters of the follow's channel, null if it has none</param>
     public static MessageComponent GetSettingsPanel(ModrinthFollow follow, IEnumerable<string> loaders, ulong ownerId,
-        int listPage, ButtonBuilder backButton, GuildSettings guildSettings, ILocalizationService loc,
-        CultureInfo? culture, string? notice = null)
+        ListPosition listPage, ButtonBuilder backButton, GuildSettings guildSettings, ILocalizationService loc,
+        CultureInfo? culture, string? notice = null, IReleaseFilterable? channelDefaults = null)
     {
         string Id(string prefix) => $"{prefix}:{ownerId}:{follow.Id}:{listPage}";
 
@@ -66,10 +70,14 @@ public static class FollowComponentBuilder
         fields.Add(new SettingsField(loc.Get("settings-events", culture),
             GetEventsMenu(follow, Id(EventsMenuId), loc, culture)));
         fields.Add(SettingsPanelBuilder.ReleaseFilterField(Id(ReleaseMenuId), follow.ReleaseFilter, guildSettings, loc,
-            culture));
+            culture, channelDefaults));
         if (SettingsPanelBuilder.LoaderFilterField(Id(LoaderMenuId), loaders, follow.LoaderFilter, guildSettings, loc,
-                culture) is { } loaderField)
+                culture, channelDefaults) is { } loaderField)
             fields.Add(loaderField);
+
+        var gameVersionSetting = SettingsPanelBuilder.GameVersionSetting(Id(GameVersionButtonId),
+            follow.GameVersionFilter, SettingsPanelBuilder.InheritedGameVersions(guildSettings, channelDefaults), loc,
+            culture);
 
         var title = loc.Get("settings-follow-title", culture,
             new
@@ -90,10 +98,11 @@ public static class FollowComponentBuilder
             new ButtonBuilder(loc.Get("button-unfollow", culture), Id(RemoveButtonId), ButtonStyle.Danger)
         };
 
-        return SettingsPanelBuilder.Build(title, SettingsPanelBuilder.FollowAccent, fields, buttons, notice);
+        return SettingsPanelBuilder.Build(title, SettingsPanelBuilder.FollowAccent, fields, buttons, notice,
+            [gameVersionSetting]);
     }
 
-    public static MessageComponent GetRemoveConfirmPanel(ModrinthFollow follow, ulong ownerId, int listPage,
+    public static MessageComponent GetRemoveConfirmPanel(ModrinthFollow follow, ulong ownerId, ListPosition listPage,
         ILocalizationService loc, CultureInfo? culture)
     {
         return SettingsPanelBuilder.BuildMessage(

@@ -100,7 +100,7 @@ public class ModrinthInteractionModule : AsterionInteractionModuleBase
         await FollowupAsync(LocalizationService.Get("manage-subscribed", CommandCultureInfo,
             new { title = Format.Sanitize(project.Title), channel = channel.Mention }), ephemeral: true);
 
-        if (!BotCanSendIn(channel.Id))
+        if (!await BotCanSendInAsync(channel.Id))
             await SendStatusAsync(Warnings.BotCannotSend(channel.Mention));
     }
 
@@ -199,7 +199,7 @@ public class ModrinthInteractionModule : AsterionInteractionModuleBase
         }
 
         // Every message of the follow would fail to send, don't add it
-        if (!BotCanSendIn(channel.Id))
+        if (!await BotCanSendInAsync(channel.Id))
         {
             await SendStatusAsync(Warnings.BotCannotSend(channel.Mention));
             return;

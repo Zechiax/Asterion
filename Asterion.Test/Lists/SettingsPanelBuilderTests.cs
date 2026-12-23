@@ -81,7 +81,10 @@ public class SettingsPanelBuilderTests
                 "follow_mschannel:42:7:2", "follow_events:42:7:2", "follow_release:42:7:2", "follow_loader:42:7:2"
             }));
             Assert.That(all.OfType<ButtonComponent>().Select(b => b.CustomId),
-                Is.EqualTo(new[] { "list:42:c:2:back", "follow-ign:42:7:2:0:open", "follow-remove:42:7:2" }));
+                Is.EqualTo(new[]
+                {
+                    "follow-gv:42:7:2", "list:42:c:2:back", "follow-ign:42:7:2:0:open", "follow-remove:42:7:2"
+                }));
         }
     }
 
@@ -122,7 +125,8 @@ public class SettingsPanelBuilderTests
             Assert.That(all.OfType<ButtonComponent>().Select(b => b.CustomId),
                 Is.EqualTo(new[]
                 {
-                    "list:42:p:2:back", "entry-ms-toggle:42:AANobbMI:2", "entry-unsub:42:AANobbMI:2"
+                    "entry-gv:42:AANobbMI:2", "list:42:p:2:back", "entry-ms-toggle:42:AANobbMI:2",
+                    "entry-unsub:42:AANobbMI:2"
                 }));
         }
     }

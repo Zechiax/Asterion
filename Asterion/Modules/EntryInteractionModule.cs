@@ -33,6 +33,8 @@ namespace Asterion.Modules
         public const string PingRoleMenuId = "entry_ping";
         public const string ReleaseMenuId = "release_filter";
         public const string LoaderMenuId = "loader_filter";
+        public const string GameVersionButtonId = "entry-gv";
+        public const string GameVersionModalId = "entry-gv-modal";
         public const string MilestoneChannelMenuId = "entry_mschannel";
         public const string MilestoneToggleButtonId = "entry-ms-toggle";
         public const string UnsubscribeButtonId = "entry-unsub";
@@ -42,12 +44,14 @@ namespace Asterion.Modules
         /// <summary>
         ///     Settings panel of a subscription, send it with <see cref="MessageFlags.ComponentsV2" />
         /// </summary>
-        /// <param name="listPage">List page the panel was opened from</param>
+        /// <param name="listPage">List page (and channel scope) the panel was opened from</param>
         /// <param name="ownerId">The only user who can use the panel</param>
         /// <param name="notice">Short note under the title, e.g. "Subscribed to X"</param>
+        /// <param name="channelSettingsService">For the defaults of the subscription's channel, optional</param>
         public static async Task<MessageComponent> BuildSettingsPanelAsync(ModrinthEntry entry, ulong ownerId,
-            int listPage, IGuildService guildService, IModrinthClient modrinthClient, ILocalizationService loc,
-            CultureInfo? culture, string? notice = null)
+            ListPosition listPage, IGuildService guildService, IModrinthClient modrinthClient,
+            ILocalizationService loc, CultureInfo? culture, string? notice = null,
+            IChannelSettingsService? channelSettingsService = null)
         {
             string Id(string prefix) => $"{prefix}:{ownerId}:{entry.ProjectId}:{listPage}";
 
@@ -69,6 +73,8 @@ namespace Asterion.Modules
 
             var title = Format.Sanitize(project?.Title ?? entry.Project?.Title ?? entry.ProjectId);
             var guildSettings = guild.GuildSettings;
+            var channelDefaults = await GetChannelDefaultsAsync(channelSettingsService, entry.GuildId,
+                entry.CustomUpdateChannel);
             var serverMilestones = guildSettings.MilestonesEnabled;
 
             var fields = new List<SettingsField>
@@ -88,10 +94,14 @@ namespace Asterion.Modules
                         loc.Get("settings-milestone-channel-placeholder", culture), optional: true)));
 
             fields.Add(SettingsPanelBuilder.ReleaseFilterField(Id(ReleaseMenuId), entry.ReleaseFilter, guildSettings,
-                loc, culture));
+                loc, culture, channelDefaults));
             if (SettingsPanelBuilder.LoaderFilterField(Id(LoaderMenuId), project?.Loaders ?? [], entry.LoaderFilter,
-                    guildSettings, loc, culture) is { } loaderField)
+                    guildSettings, loc, culture, channelDefaults) is { } loaderField)
                 fields.Add(loaderField);
+
+            var gameVersionSetting = SettingsPanelBuilder.GameVersionSetting(Id(GameVersionButtonId),
+                entry.GameVersionFilter, SettingsPanelBuilder.InheritedGameVersions(guildSettings, channelDefaults),
+                loc, culture);
 
             var buttons = new[]
             {
@@ -102,7 +112,25 @@ namespace Asterion.Modules
 
             return SettingsPanelBuilder.Build(
                 loc.Get("settings-subscription-title", culture, new { title, id = entry.ProjectId }),
-                SettingsPanelBuilder.SubscriptionAccent, fields, buttons, notice);
+                SettingsPanelBuilder.SubscriptionAccent, fields, buttons, notice, [gameVersionSetting]);
+        }
+
+        /// <summary>The default filters of the channel, null without a channel, service or defaults</summary>
+        public static async Task<IReleaseFilterable?> GetChannelDefaultsAsync(
+            IChannelSettingsService? channelSettingsService, ulong guildId, ulong? channelId)
+        {
+            if (channelSettingsService is null || channelId is null)
+                return null;
+
+            try
+            {
+                return await channelSettingsService.GetEffectiveDefaultsAsync(guildId, channelId.Value);
+            }
+            catch (Exception)
+            {
+                // The panel works without them, the placeholders show the server's defaults then
+                return null;
+            }
         }
 
         /// <summary>
@@ -121,14 +149,14 @@ namespace Asterion.Modules
 
         [DoUserCheck]
         [ComponentInteraction(OpenButtonId + ":*:*:*")]
-        public Task HandleOpenAsync(ulong ownerId, string projectId, int listPage)
+        public Task HandleOpenAsync(ulong ownerId, string projectId, string listPage)
         {
             return UpdateAsync(ownerId, projectId, listPage);
         }
 
         [DoUserCheck]
         [ComponentInteraction(UnsubscribeButtonId + ":*:*:*")]
-        public async Task HandleUnsubscribeAsync(ulong ownerId, string projectId, int listPage)
+        public async Task HandleUnsubscribeAsync(ulong ownerId, string projectId, string listPage)
         {
             await DeferAsync();
 
@@ -152,7 +180,7 @@ namespace Asterion.Modules
 
         [DoUserCheck]
         [ComponentInteraction(UnsubscribeConfirmButtonId + ":*:*:*")]
-        public async Task HandleUnsubscribeConfirmAsync(ulong ownerId, string projectId, int listPage)
+        public async Task HandleUnsubscribeConfirmAsync(ulong ownerId, string projectId, string listPage)
         {
             await DeferAsync();
 
@@ -170,14 +198,14 @@ namespace Asterion.Modules
 
         [DoUserCheck]
         [ComponentInteraction(UnsubscribeCancelButtonId + ":*:*:*")]
-        public Task HandleUnsubscribeCancelAsync(ulong ownerId, string projectId, int listPage)
+        public Task HandleUnsubscribeCancelAsync(ulong ownerId, string projectId, string listPage)
         {
             return UpdateAsync(ownerId, projectId, listPage);
         }
 
         [DoUserCheck]
         [ComponentInteraction(ChannelMenuId + ":*:*:*")]
-        public async Task HandleChannelSelectionAsync(ulong ownerId, string projectId, int listPage, string[] selectedValues)
+        public async Task HandleChannelSelectionAsync(ulong ownerId, string projectId, string listPage, string[] selectedValues)
         {
             // The picker requires a channel, redraw the saved state in case nothing was selected
             var channelId = SettingsPanelBuilder.ParseSelectedId(selectedValues);
@@ -187,7 +215,7 @@ namespace Asterion.Modules
                 return;
             }
 
-            if (!BotCanSendIn(channelId.Value))
+            if (!await BotCanSendInAsync(channelId.Value))
             {
                 // Show the panel again, so the picker goes back to the saved channel
                 await UpdateAsync(ownerId, projectId, listPage);
@@ -200,13 +228,13 @@ namespace Asterion.Modules
 
         [DoUserCheck]
         [ComponentInteraction(MilestoneChannelMenuId + ":*:*:*")]
-        public async Task HandleMilestoneChannelSelectionAsync(ulong ownerId, string projectId, int listPage,
+        public async Task HandleMilestoneChannelSelectionAsync(ulong ownerId, string projectId, string listPage,
             string[] selectedValues)
         {
             // Deselecting sends milestones to the server's milestone channel again
             var channelId = SettingsPanelBuilder.ParseSelectedId(selectedValues);
 
-            if (channelId is not null && !BotCanSendIn(channelId.Value))
+            if (channelId is not null && !await BotCanSendInAsync(channelId.Value))
             {
                 // Show the panel again, so the picker goes back to the saved channel
                 await UpdateAsync(ownerId, projectId, listPage);
@@ -219,14 +247,14 @@ namespace Asterion.Modules
 
         [DoUserCheck]
         [ComponentInteraction(MilestoneToggleButtonId + ":*:*:*")]
-        public Task HandleMilestoneToggleAsync(ulong ownerId, string projectId, int listPage)
+        public Task HandleMilestoneToggleAsync(ulong ownerId, string projectId, string listPage)
         {
             return UpdateAsync(ownerId, projectId, listPage, e => e.NotifyMilestones = !e.NotifyMilestones);
         }
 
         [DoUserCheck]
         [ComponentInteraction(PingRoleMenuId + ":*:*:*")]
-        public Task HandlePingRoleSelectionAsync(ulong ownerId, string projectId, int listPage, string[] selectedValues)
+        public Task HandlePingRoleSelectionAsync(ulong ownerId, string projectId, string listPage, string[] selectedValues)
         {
             var roleId = SettingsPanelBuilder.ParseSelectedId(selectedValues);
             return UpdateAsync(ownerId, projectId, listPage, e => e.CustomPingRole = roleId);
@@ -234,7 +262,7 @@ namespace Asterion.Modules
 
         [DoUserCheck]
         [ComponentInteraction(ReleaseMenuId + ":*:*:*")]
-        public Task HandleReleaseFilterSelectionAsync(ulong ownerId, string projectId, int listPage, string[] selectedValues)
+        public Task HandleReleaseFilterSelectionAsync(ulong ownerId, string projectId, string listPage, string[] selectedValues)
         {
             var releaseFilter = SettingsPanelBuilder.ParseReleaseFilter(selectedValues);
             return UpdateAsync(ownerId, projectId, listPage, e => e.ReleaseFilter = releaseFilter);
@@ -242,17 +270,34 @@ namespace Asterion.Modules
 
         [DoUserCheck]
         [ComponentInteraction(LoaderMenuId + ":*:*:*")]
-        public Task HandleLoaderFilterSelectionAsync(ulong ownerId, string projectId, int listPage, string[] selectedValues)
+        public Task HandleLoaderFilterSelectionAsync(ulong ownerId, string projectId, string listPage, string[] selectedValues)
         {
             var loaderFilter = SettingsPanelBuilder.ParseLoaderFilter(selectedValues);
             return UpdateAsync(ownerId, projectId, listPage, e => e.LoaderFilter = loaderFilter);
+        }
+
+        [DoUserCheck]
+        [ComponentInteraction(GameVersionButtonId + ":*:*:*")]
+        public async Task HandleGameVersionButtonAsync(ulong ownerId, string projectId, string listPage)
+        {
+            var entry = await subscriptionService.GetSubscriptionAsync(Context.Guild.Id, projectId);
+            if (entry == null)
+            {
+                await DeferAsync();
+                await ShowResultAsync(ownerId, listPage, LocalizationService.Get("entry-not-found", CommandCultureInfo));
+                return;
+            }
+
+            await RespondWithModalAsync(SettingsPanelBuilder.BuildGameVersionModal(
+                $"{GameVersionModalId}:{ownerId}:{projectId}:{listPage}", entry.GameVersionFilter, false,
+                LocalizationService, CommandCultureInfo));
         }
 
         /// <summary>
         ///     Applies a change to the guild's entry of the project and shows the panel with the saved state
         /// </summary>
         /// <param name="update">The change, null to only show the panel</param>
-        private async Task UpdateAsync(ulong ownerId, string projectId, int listPage,
+        private async Task UpdateAsync(ulong ownerId, string projectId, string listPage,
             Action<ModrinthEntry>? update = null)
         {
             await DeferAsync();
@@ -267,8 +312,9 @@ namespace Asterion.Modules
                 return;
             }
 
-            var panel = await BuildSettingsPanelAsync(entry, ownerId, listPage, guildService, modrinthClient,
-                LocalizationService, CommandCultureInfo);
+            var panel = await BuildSettingsPanelAsync(entry, ownerId, ListPosition.Parse(listPage), guildService,
+                modrinthClient, LocalizationService, CommandCultureInfo,
+                channelSettingsService: ChannelSettingsService);
 
             await ModifyOriginalResponseAsync(msg => msg.Components = panel);
         }
@@ -276,11 +322,13 @@ namespace Asterion.Modules
         /// <summary>
         ///     Goes back to the list with the text as a note
         /// </summary>
-        private async Task ShowResultAsync(ulong ownerId, int listPage, string text)
+        private async Task ShowResultAsync(ulong ownerId, string listPage, string text)
         {
+            var list = ListPosition.Parse(listPage);
+            var scope = await ManageScope.ResolveAsync(Context.Guild, list.Channel, ChannelSettingsService);
             var components = await ManageInteractionModule.BuildPanelAsync(subscriptionService, guildService, followService,
-                Context.Guild.Id, ownerId, ManageTab.Projects, listPage, CanManageServerHere, LocalizationService,
-                CommandCultureInfo, text);
+                Context.Guild.Id, ownerId, ManageTab.Projects, list.Page, CanManageServerHere, LocalizationService,
+                CommandCultureInfo, text, scope, ChannelSettingsService);
 
             await ModifyOriginalResponseAsync(msg => msg.Components = components);
         }

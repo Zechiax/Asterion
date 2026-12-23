@@ -70,11 +70,25 @@ settings-loader-filter = Loadery
 settings-loader-placeholder = Všechny loadery
 settings-loader-placeholder-default = Výchozí nastavení serveru ({ $value })
 settings-loader-all-override = Všechny loadery (ignorovat výchozí nastavení serveru)
+settings-release-placeholder-channel = Výchozí nastavení kanálu ({ $value })
+settings-loader-placeholder-channel = Výchozí nastavení kanálu ({ $value })
+settings-game-version-filter = Verze hry
+settings-game-version-all = Všechny verze hry
+settings-game-version-default = Výchozí nastavení serveru ({ $value })
+settings-game-version-channel = Výchozí nastavení kanálu ({ $value })
+settings-game-version-all-override = Všechny verze hry (ignorovat výchozí nastavení)
+settings-game-version-modal-title = Verze hry
+settings-game-version-modal-input = Posílat aktualizace jen pro tyto verze hry
+settings-game-version-modal-placeholder = např. 1.21.1, 26.3 nebo 1.21.x
+settings-game-version-modal-hint = Verze odděl čárkami. 1.21.x odpovídá všem verzím 1.21. Nech prázdné pro výchozí nastavení, napiš „all“ pro všechny verze hry.
+settings-game-version-modal-hint-server = Verze odděl čárkami. 1.21.x odpovídá všem verzím 1.21. Nech prázdné pro všechny verze hry.
 settings-channel-none = Nenastaven
 
 ## Manage panel
 manage-tab-general = Obecné
 manage-tab-notifications = Oznámení
+manage-tab-channel = Kanál
+manage-scope-note = Pouze to, co chodí do { $channel } (včetně jeho vláken a příspěvků ve fóru)
 manage-add-project-title = Přidat projekt
 manage-add-project-input = Projekt
 manage-add-project-placeholder = Slug, ID nebo odkaz, např. sodium
@@ -151,20 +165,32 @@ changelog-style-plaintext = Prostý text
 changelog-style-codeblock = Blok kódu
 changelog-style-nochangelog = Bez seznamu změn
 server-default-filters = Výchozí filtry
-server-default-filters-summary = { $releases } · { $loaders }
+server-default-filters-summary = { $releases } · { $loaders } · { $versions }
 server-default-filters-title = Výchozí filtry
-server-default-filters-description = Platí pro všechny odebírané projekty a sledované tvůrce, pokud si je nepřepíší ve vlastním nastavení
+server-default-filters-description = Platí pro všechny odebírané projekty a sledované tvůrce, pokud si je nepřepíší jejich kanál (`/manage channel:`) nebo vlastní nastavení
 server-reset-overrides = Obnovit všechna přepsání
 server-reset-overrides-confirm =
-    Obnovit vlastní filtry typů vydání a loaderů u { $count ->
+    Obnovit vlastní filtry typů vydání, loaderů a verzí hry u { $count ->
         [one] { $count } projektu nebo tvůrce
        *[other] { $count } projektů a tvůrců
-    }? Znovu budou používat výchozí nastavení serveru.
+    }? Znovu budou používat výchozí nastavení kanálu nebo serveru.
 server-reset-overrides-done =
     Přepsání filtrů obnoveno u { $count ->
         [one] { $count } projektu nebo tvůrce
        *[other] { $count } projektů a tvůrců
     } :white_check_mark:
+server-cleanup-title = Úklid zpráv
+server-keep-messages = Staré zprávy o aktualizacích
+server-keep-messages-all = Všechny se uchovávají
+server-keep-messages-value = { $count ->
+        [one] V kanálu zůstává jen nejnovější zpráva o aktualizaci každého projektu
+        [few] V kanálu zůstávají jen nejnovější { $count } zprávy o aktualizacích každého projektu
+       *[other] V kanálu zůstává jen nejnovějších { $count } zpráv o aktualizacích každého projektu
+    }
+server-keep-messages-title = Staré zprávy o aktualizacích
+server-keep-messages-input = Počet uchovaných zpráv na projekt
+server-keep-messages-placeholder = Uchovat vše
+server-keep-messages-hint = Při poslání nové aktualizace se smažou starší zprávy téhož projektu v daném kanálu. Od 1 do { $max }, prázdné = uchovat vše.
 server-milestones-title = Milníky stažení
 server-milestones = Zprávy o milnících
 server-milestones-enabled = Posílají se, když projekt dosáhne milníku stažení
@@ -201,7 +227,32 @@ button-back = Zpět
 button-unsubscribe = Zrušit odběr
 button-confirm = Potvrdit
 button-cancel = Zrušit
+button-delete = Smazat
+button-all-channels = Všechny kanály
 removal-cancelled = Zrušeno, nic nebylo odstraněno
+
+## Výchozí nastavení kanálu (/manage channel:)
+channel-settings-title = Výchozí filtry kanálu: { $channel }
+channel-settings-description = { $count ->
+        [one] Platí pro { $count } odběr nebo sledování, které sem posílá zprávy
+        [few] Platí pro { $count } odběry a sledování, které sem posílají zprávy
+       *[other] Platí pro { $count } odběrů a sledování, které sem posílají zprávy
+    } (včetně vláken a příspěvků tohoto kanálu), pokud nemají vlastní filtry.
+channel-settings-parent-hint = Nenastavené filtry se dědí z { $channel }
+channel-settings-reset = Obnovit výchozí filtry kanálu
+channel-settings-reset-done = Výchozí filtry kanálu obnoveny :white_check_mark:
+
+## /clear-messages
+clear-confirm-all = Smazat všechny zprávy, které jsem poslal mezi posledními { $limit } zprávami v { $channel }? Zprávy starší než 14 dní se mažou po jedné a může to chvíli trvat. Tuto akci nelze vrátit zpět.
+clear-confirm-project = Smazat mé zprávy o **{ $title }** v { $channel } (mezi posledními { $limit } zprávami a všechny dřívější zprávy o aktualizacích, které si tam pamatuji)? Zprávy starší než 14 dní se mažou po jedné a může to chvíli trvat. Tuto akci nelze vrátit zpět.
+clear-running = Mažu zprávy…
+clear-done = { $count ->
+        [one] Smazána { $count } zpráva v { $channel } :white_check_mark:
+        [few] Smazány { $count } zprávy v { $channel } :white_check_mark:
+       *[other] Smazáno { $count } zpráv v { $channel } :white_check_mark:
+    }
+clear-done-failed = Smazáno { $count } zpráv v { $channel }, { $failed } se nepodařilo smazat (už byly smazány nebo chybí přístup)
+clear-cancelled = Zrušeno, nic nebylo smazáno
 
 ## Charts
 chart-caption-downloads = Stažení projektu **{ $title }** { $range ->

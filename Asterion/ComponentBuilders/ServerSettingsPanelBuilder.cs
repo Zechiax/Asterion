@@ -1,4 +1,5 @@
 using System.Globalization;
+using Asterion.Common;
 using Asterion.Database.Models;
 using Asterion.Interfaces;
 using Discord;
@@ -29,6 +30,11 @@ public static class ServerSettingsPanelBuilder
     public const string DefaultFiltersButtonId = "srv_filters";
     public const string DefaultReleaseMenuId = "srv_relfilter";
     public const string DefaultLoaderMenuId = "srv_ldrfilter";
+    public const string DefaultGameVersionButtonId = "srv_gvfilter";
+    public const string DefaultGameVersionModalId = "srv_gvfilter_modal";
+    public const string KeepMessagesButtonId = "srv_keepmsg";
+    public const string KeepMessagesModalId = "srv_keepmsg_modal";
+    public const string KeepMessagesInputId = "keep";
     public const string ResetOverridesButtonId = "srv_reset_filters";
     public const string ResetOverridesConfirmButtonId = "srv_reset_filters_ok";
     public const string ResetOverridesCancelButtonId = "srv_reset_filters_no";
@@ -50,10 +56,10 @@ public static class ServerSettingsPanelBuilder
     /// <summary>
     ///     Who can manage the bot, the default ping role, the language, the search results and removing everything
     /// </summary>
-    public static ContainerBuilder BuildGeneral(Guild guild, ulong ownerId, int projectCount, int followCount,
+    public static ContainerBuilder BuildGeneral(Guild guild, OwnerScope owner, int projectCount, int followCount,
         IEnumerable<string> locales, ILocalizationService loc, CultureInfo? culture, string? notice = null)
     {
-        string Id(string prefix) => $"{prefix}:{ownerId}";
+        string Id(string prefix) => $"{prefix}:{owner}";
 
         var fields = new[]
         {
@@ -69,6 +75,16 @@ public static class ServerSettingsPanelBuilder
 
         var container = SettingsPanelBuilder.BuildContainer(loc.Get("server-general-title", culture), Accent,
             fields, [], JoinNotice(loc.Get("server-general-description", culture), notice));
+
+        var keep = guild.GuildSettings.KeepUpdateMessages;
+        container
+            .AddComponent(new SeparatorBuilder())
+            .AddComponent(new TextDisplayBuilder($"**{loc.Get("server-cleanup-title", culture)}**"));
+        SettingsPanelBuilder.AddButtonSetting(container, loc.Get("server-keep-messages", culture),
+            keep is { } count
+                ? loc.Get("server-keep-messages-value", culture, new { count })
+                : loc.Get("server-keep-messages-all", culture),
+            new ButtonBuilder(loc.Get("button-change", culture), Id(KeepMessagesButtonId), ButtonStyle.Secondary));
 
         var showSubscribeButton = guild.GuildSettings.ShowSubscribeButton ?? true;
         container
@@ -93,10 +109,10 @@ public static class ServerSettingsPanelBuilder
     /// <summary>
     ///     How the update messages look
     /// </summary>
-    public static ContainerBuilder BuildNotifications(GuildSettings settings, ulong ownerId,
+    public static ContainerBuilder BuildNotifications(GuildSettings settings, OwnerScope owner,
         ILocalizationService loc, CultureInfo? culture, string? notice = null)
     {
-        string Id(string prefix) => $"{prefix}:{ownerId}";
+        string Id(string prefix) => $"{prefix}:{owner}";
 
         var header = $"## {loc.Get("server-notifications-title", culture)}\n" +
                      JoinNotice(loc.Get("server-notifications-description", culture), notice);
@@ -125,7 +141,8 @@ public static class ServerSettingsPanelBuilder
         var filterSummary = loc.Get("server-default-filters-summary", culture, new
         {
             releases = SettingsPanelBuilder.FormatReleaseFilter(settings.DefaultReleaseFilter),
-            loaders = SettingsPanelBuilder.FormatLoaderFilter(settings.DefaultLoaderFilter, loc, culture)
+            loaders = SettingsPanelBuilder.FormatLoaderFilter(settings.DefaultLoaderFilter, loc, culture),
+            versions = SettingsPanelBuilder.FormatGameVersionFilter(settings.DefaultGameVersionFilter, loc, culture)
         });
         SettingsPanelBuilder.AddButtonSetting(container, loc.Get("server-default-filters", culture), filterSummary,
             new ButtonBuilder(loc.Get("button-change", culture), Id(DefaultFiltersButtonId), ButtonStyle.Secondary));
@@ -139,10 +156,10 @@ public static class ServerSettingsPanelBuilder
     ///     Sub-panel for the guild's default release-type and loader filters, send with <see cref="MessageFlags.ComponentsV2" />
     /// </summary>
     public static MessageComponent BuildDefaultFilters(GuildSettings settings, IEnumerable<string> loaders,
-        int overrideCount, ulong ownerId, ButtonBuilder backButton, ILocalizationService loc, CultureInfo? culture,
+        int overrideCount, OwnerScope owner, ButtonBuilder backButton, ILocalizationService loc, CultureInfo? culture,
         string? notice = null)
     {
-        string Id(string prefix) => $"{prefix}:{ownerId}";
+        string Id(string prefix) => $"{prefix}:{owner}";
 
         var fields = new List<SettingsField>
         {
@@ -163,14 +180,19 @@ public static class ServerSettingsPanelBuilder
                 ButtonStyle.Danger, isDisabled: overrideCount == 0)
         };
 
+        var gameVersions = new ButtonSetting(loc.Get("settings-game-version-filter", culture),
+            SettingsPanelBuilder.FormatGameVersionFilter(settings.DefaultGameVersionFilter, loc, culture),
+            new ButtonBuilder(loc.Get("button-change", culture), Id(DefaultGameVersionButtonId),
+                ButtonStyle.Secondary));
+
         return SettingsPanelBuilder.Build(loc.Get("server-default-filters-title", culture), Accent, fields, buttons,
-            JoinNotice(loc.Get("server-default-filters-description", culture), notice));
+            JoinNotice(loc.Get("server-default-filters-description", culture), notice), [gameVersions]);
     }
 
-    public static MessageComponent BuildResetOverridesConfirm(int overrideCount, ulong ownerId,
+    public static MessageComponent BuildResetOverridesConfirm(int overrideCount, OwnerScope owner,
         ILocalizationService loc, CultureInfo? culture)
     {
-        string Id(string prefix) => $"{prefix}:{ownerId}";
+        string Id(string prefix) => $"{prefix}:{owner}";
 
         return SettingsPanelBuilder.BuildMessage(
             loc.Get("server-reset-overrides-confirm", culture, new { count = overrideCount }),
@@ -212,11 +234,12 @@ public static class ServerSettingsPanelBuilder
     ///     Modal for the changelog length, prefilled with the current length. Modals can't have buttons,
     ///     so leaving the input empty resets it to the default.
     /// </summary>
-    public static Modal BuildChangelogLengthModal(long current, ILocalizationService loc, CultureInfo? culture)
+    public static Modal BuildChangelogLengthModal(long current, ILocalizationService loc, CultureInfo? culture,
+        string? customId = null)
     {
         return new ModalBuilder()
             .WithTitle(loc.Get("server-changelog-length-title", culture))
-            .WithCustomId(ChangelogLengthModalId)
+            .WithCustomId(customId ?? ChangelogLengthModalId)
             .AddLabel(loc.Get("server-changelog-length-input", culture),
                 new TextInputBuilder()
                     .WithCustomId(ChangelogLengthInputId)
@@ -231,6 +254,44 @@ public static class ServerSettingsPanelBuilder
                     @default = GuildSettings.DefaultChangeLogMaxLength
                 }))
             .Build();
+    }
+
+    /// <summary>
+    ///     Modal for how many update messages of a project are kept per channel, empty keeps all
+    /// </summary>
+    public static Modal BuildKeepMessagesModal(int? current, ILocalizationService loc, CultureInfo? culture,
+        string? customId = null)
+    {
+        var input = new TextInputBuilder()
+            .WithCustomId(KeepMessagesInputId)
+            .WithStyle(TextInputStyle.Short)
+            .WithPlaceholder(loc.Get("server-keep-messages-placeholder", culture))
+            .WithMaxLength(2)
+            .WithRequired(false);
+        if (current is { } count)
+            input.WithValue(count.ToString(CultureInfo.InvariantCulture));
+
+        return new ModalBuilder()
+            .WithTitle(loc.Get("server-keep-messages-title", culture))
+            .WithCustomId(customId ?? KeepMessagesModalId)
+            .AddLabel(loc.Get("server-keep-messages-input", culture), input,
+                loc.Get("server-keep-messages-hint", culture, new { max = GuildSettings.MaxKeptUpdateMessages }))
+            .Build();
+    }
+
+    /// <summary>
+    ///     Parses the number of kept messages: Keep = null (keep all) when empty, Valid = false if it is not a number
+    ///     from 1 to <see cref="GuildSettings.MaxKeptUpdateMessages" />
+    /// </summary>
+    public static (bool Valid, int? Keep) ParseKeepMessages(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+            return (true, null);
+
+        return int.TryParse(input.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var keep) &&
+               keep is >= 1 and <= GuildSettings.MaxKeptUpdateMessages
+            ? (true, keep)
+            : (false, null);
     }
 
     /// <summary>

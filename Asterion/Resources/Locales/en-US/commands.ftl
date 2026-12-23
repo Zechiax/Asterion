@@ -6,6 +6,17 @@
 
 command-manage =
     .description = Manage subscribed projects, followed creators and server settings
+command-manage-channel =
+    .description = Only show what is sent to this channel or forum, and set its default filters
+
+command-clear-messages =
+    .description = Delete messages the bot sent in a channel, all of them or only about one project
+command-clear-messages-channel =
+    .description = Channel, thread or forum post to clean up, this channel if not set
+command-clear-messages-project =
+    .description = Only delete messages about this project (ID, slug or link)
+command-clear-messages-limit =
+    .description = How many of the latest messages of the channel to look through, 100 if not set
 
 command-follow =
     .description = Follow Modrinth creators and get updates for all of their projects

@@ -8,13 +8,14 @@ using Microsoft.Extensions.Logging;
 namespace Asterion.Services;
 
 /// <summary>
-///     Deletes old hourly statistics and purges old terminal-status PendingNotifications so neither
-///     table grows unbounded. Daily statistics are kept forever. Also removes projects nothing uses anymore.
+///     Deletes old hourly statistics, purges old terminal-status PendingNotifications and old SentMessages so
+///     no table grows unbounded. Daily statistics are kept forever. Also removes projects nothing uses anymore.
 /// </summary>
 public class MaintenanceService : BackgroundService
 {
     private const int HourlyStatsRetentionDays = 30;
     private const int PendingNotificationRetentionDays = 14;
+    private const int SentMessageRetentionDays = 365;
     private static readonly TimeSpan RunInterval = TimeSpan.FromDays(1);
 
     private readonly ILogger<MaintenanceService> _logger;
@@ -36,6 +37,7 @@ public class MaintenanceService : BackgroundService
             {
                 await RunHourlyStatsCleanupAsync(stoppingToken);
                 await RunPendingNotificationPurgeAsync(stoppingToken);
+                await RunSentMessagePurgeAsync(stoppingToken);
                 await RemoveUnusedProjectsAsync(stoppingToken);
                 await ReclaimFreePagesAsync(stoppingToken);
             }
@@ -85,6 +87,21 @@ public class MaintenanceService : BackgroundService
 
         if (db.Database.IsSqlite())
             await db.Database.ExecuteSqlRawAsync("PRAGMA incremental_vacuum;", ct);
+    }
+
+    /// <summary>
+    ///     Forgets sent messages after a year: /clear-messages still finds the recent ones by scanning the channel
+    /// </summary>
+    private async Task RunSentMessagePurgeAsync(CancellationToken ct)
+    {
+        using var scope = _services.CreateScope();
+        await using var db = scope.ServiceProvider.GetRequiredService<DataContext>();
+
+        var cutoff = DateTime.UtcNow.AddDays(-SentMessageRetentionDays);
+        var removed = await db.SentMessages.Where(m => m.SentAt < cutoff).ExecuteDeleteAsync(ct);
+
+        _logger.LogInformation("Forgot {Count} sent messages older than {Days} days", removed,
+            SentMessageRetentionDays);
     }
 
     private async Task RunPendingNotificationPurgeAsync(CancellationToken ct)

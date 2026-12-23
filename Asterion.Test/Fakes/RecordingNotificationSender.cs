@@ -13,12 +13,15 @@ internal class RecordingNotificationSender : INotificationSender
 
     public bool CanHandle(DeliveryTarget target) => true;
 
-    public Task SendAsync(DeliveryTarget target, NotificationContent content, CancellationToken ct)
+    /// <summary>ID returned for sent messages, null like a sender that can't tell</summary>
+    public ulong? MessageId { get; set; }
+
+    public Task<ulong?> SendAsync(DeliveryTarget target, NotificationContent content, CancellationToken ct)
     {
         if (ThrowOnSend is not null)
             throw ThrowOnSend;
 
         Sent.Add((target, content));
-        return Task.CompletedTask;
+        return Task.FromResult(MessageId);
     }
 }

@@ -3,6 +3,7 @@ using Asterion.ComponentBuilders;
 using Asterion.Database;
 using Asterion.Database.Models;
 using Asterion.EmbedBuilders;
+using Asterion.Services.Messages;
 using Asterion.Services.Notifications.Delivery;
 using Discord;
 using Discord.WebSocket;
@@ -182,13 +183,73 @@ public class NotificationDispatchService : BackgroundService
                 ? new WebhookDeliveryTarget(delivery.WebhookUrl)
                 : new BotDeliveryTarget(row.GuildId, channelId ?? 0);
 
-            await _router.SendAsync(target, content, ct);
+            var messageId = await _router.SendAsync(target, content, ct);
             await _reader.MarkSentAsync(row.Id, ct);
+
+            if (messageId is { } sentId && target is BotDeliveryTarget botTarget)
+                await AfterBotSendAsync(db, row, botTarget, sentId, delivery.GuildSettings, ct);
         }
         catch (Exception ex)
         {
             await HandleFailureAsync(row, ex, ct);
         }
+    }
+
+    /// <summary>
+    ///     Remembers the sent message and triggers background cleanup of older update messages when the server keeps
+    ///     only the newest N. Never throws: the message was sent, a failure here must not resend it.
+    /// </summary>
+    private async Task AfterBotSendAsync(DataContext db, PendingNotification row, BotDeliveryTarget target,
+        ulong messageId, GuildSettings settings, CancellationToken ct)
+    {
+        try
+        {
+            db.SentMessages.Add(new SentMessage
+            {
+                GuildId = row.GuildId,
+                ChannelId = target.ChannelId,
+                MessageId = messageId,
+                ProjectId = row.ProjectId,
+                Kind = row.Kind,
+                SentAt = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not remember sent message {MessageId} of pending notification {Id}",
+                messageId, row.Id);
+            return;
+        }
+
+        if (row.Kind != NotificationKind.Update || settings.KeepUpdateMessages is not { } keep)
+            return;
+
+        var cleaner = _services.GetService<BotMessageCleaner>();
+        if (cleaner is null)
+            return;
+
+        // Run off the dispatch loop so deleting older (>14 day) messages one-by-one never stalls notification delivery
+        var guildId = row.GuildId;
+        var channelId = target.ChannelId;
+        var projectId = row.ProjectId;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var deleted = await cleaner.DeleteOldUpdatesAsync(guildId, channelId, projectId, keep, ct);
+                if (deleted > 0)
+                    _logger.LogInformation(
+                        "Deleted {Count} old update message(s) of project {ProjectId} in channel {ChannelId}",
+                        deleted, projectId, channelId);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex,
+                    "Could not delete old update messages of project {ProjectId} in channel {ChannelId}",
+                    projectId, channelId);
+            }
+        }, ct);
     }
 
     private static string PingText(ulong? roleId)

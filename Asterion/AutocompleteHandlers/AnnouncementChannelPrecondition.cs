@@ -16,13 +16,12 @@ public class AnnouncementChannelPrecondition : ParameterPreconditionAttribute
             // That's ok for us
             return Task.FromResult(PreconditionResult.FromSuccess());
 
-        // We need to check if the channel is a text channel, because we can't send messages to voice channels
+        // We need to check if the channel is a text channel (including threads/forum posts), not a voice or forum container
         if (value is not SocketTextChannel channel)
             return Task.FromResult<PreconditionResult>(LocalizedPreconditionResult.FromError(Errors.ChannelNotText));
 
-        // We need to check if the bot can view and send messages to the channel
-        var permissions = channel.Guild.CurrentUser.GetPermissions(channel);
-        if (!permissions.SendMessages || !permissions.ViewChannel)
+        // We need to check if the bot can view and send messages to the channel or thread
+        if (!ChannelAccess.CanSend(channel.Guild.CurrentUser, channel))
             return Task.FromResult<PreconditionResult>(
                 LocalizedPreconditionResult.FromError(Errors.BotCannotAccessChannel(channel.Mention)));
 

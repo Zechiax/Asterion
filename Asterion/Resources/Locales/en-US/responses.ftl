@@ -69,11 +69,25 @@ settings-loader-filter = Loaders
 settings-loader-placeholder = All loaders
 settings-loader-placeholder-default = Server default ({ $value })
 settings-loader-all-override = All loaders (ignore server default)
+settings-release-placeholder-channel = Channel default ({ $value })
+settings-loader-placeholder-channel = Channel default ({ $value })
+settings-game-version-filter = Game versions
+settings-game-version-all = All game versions
+settings-game-version-default = Server default ({ $value })
+settings-game-version-channel = Channel default ({ $value })
+settings-game-version-all-override = All game versions (ignore defaults)
+settings-game-version-modal-title = Game versions
+settings-game-version-modal-input = Only send updates for these game versions
+settings-game-version-modal-placeholder = e.g. 1.21.1, 26.3 or 1.21.x
+settings-game-version-modal-hint = Separate versions with commas. 1.21.x matches every 1.21 version. Leave empty to use the default, type "all" for all game versions.
+settings-game-version-modal-hint-server = Separate versions with commas. 1.21.x matches every 1.21 version. Leave empty for all game versions.
 settings-channel-none = Not set
 
 ## Manage panel
 manage-tab-general = General
 manage-tab-notifications = Notifications
+manage-tab-channel = Channel
+manage-scope-note = Only what is sent to { $channel } (and its threads and forum posts)
 manage-add-project-title = Add project
 manage-add-project-input = Project
 manage-add-project-placeholder = Slug, ID or link, e.g. sodium
@@ -135,20 +149,31 @@ changelog-style-plaintext = Plain text
 changelog-style-codeblock = Code block
 changelog-style-nochangelog = No changelog
 server-default-filters = Default filters
-server-default-filters-summary = { $releases } · { $loaders }
+server-default-filters-summary = { $releases } · { $loaders } · { $versions }
 server-default-filters-title = Default filters
-server-default-filters-description = Applied to all subscribed projects and followed creators unless overridden in their own settings
+server-default-filters-description = Applied to all subscribed projects and followed creators unless overridden by their channel (`/manage channel:`) or in their own settings
 server-reset-overrides = Reset all overrides
 server-reset-overrides-confirm =
-    Reset custom release and loader filters on { $count ->
+    Reset custom release, loader and game version filters on { $count ->
         [one] { $count } project or creator
        *[other] { $count } projects and creators
-    }? They will follow the server defaults again.
+    }? They will follow the channel or server defaults again.
 server-reset-overrides-done =
     Reset filter overrides on { $count ->
         [one] { $count } project or creator
        *[other] { $count } projects and creators
     } :white_check_mark:
+server-cleanup-title = Cleanup
+server-keep-messages = Old update messages
+server-keep-messages-all = All are kept
+server-keep-messages-value = { $count ->
+        [one] Only the newest update message of each project is kept in its channel
+       *[other] Only the newest { $count } update messages of each project are kept in its channel
+    }
+server-keep-messages-title = Old update messages
+server-keep-messages-input = Update messages to keep per project
+server-keep-messages-placeholder = Keep all
+server-keep-messages-hint = When a new update is posted, older update messages of the same project in that channel are deleted. From 1 to { $max }, leave empty to keep all.
 server-milestones-title = Download milestones
 server-milestones = Milestone messages
 server-milestones-enabled = Sent when a project reaches a download milestone
@@ -185,7 +210,30 @@ button-back = Back
 button-unsubscribe = Unsubscribe
 button-confirm = Confirm
 button-cancel = Cancel
+button-delete = Delete
+button-all-channels = All channels
 removal-cancelled = Cancelled, nothing was removed
+
+## Channel defaults (/manage channel:)
+channel-settings-title = Channel defaults: { $channel }
+channel-settings-description = { $count ->
+        [one] Applies to the { $count } subscription or follow that sends here
+       *[other] Applies to the { $count } subscriptions and follows that send here
+    } (also in threads and forum posts of this channel), unless they set their own filters.
+channel-settings-parent-hint = Filters not set here come from { $channel }
+channel-settings-reset = Reset channel defaults
+channel-settings-reset-done = Channel defaults reset :white_check_mark:
+
+## /clear-messages
+clear-confirm-all = Delete all messages I sent among the last { $limit } messages in { $channel }? Messages older than 14 days are deleted one by one and may take a while. This can't be undone.
+clear-confirm-project = Delete my messages about **{ $title }** in { $channel } (among the last { $limit } messages, plus every update message about it I remember sending there)? Messages older than 14 days are deleted one by one and may take a while. This can't be undone.
+clear-running = Deleting messages…
+clear-done = { $count ->
+        [one] Deleted { $count } message in { $channel } :white_check_mark:
+       *[other] Deleted { $count } messages in { $channel } :white_check_mark:
+    }
+clear-done-failed = Deleted { $count } messages in { $channel }, { $failed } could not be deleted (already deleted or no access)
+clear-cancelled = Cancelled, nothing was deleted
 
 ## Charts
 chart-caption-downloads = Downloads of **{ $title }** per { $range ->

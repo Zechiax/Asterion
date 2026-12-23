@@ -1,6 +1,8 @@
 ﻿using System.Text.Json;
 using Asterion.Database;
 using Asterion.Database.Models;
+using Asterion.Services.Channels;
+using Microsoft.EntityFrameworkCore;
 using Modrinth.Models;
 using Version = Modrinth.Models.Version;
 
@@ -11,10 +13,13 @@ public class NotificationScheduler : INotificationScheduler
     public void EnqueueForEntries(DataContext db, Project project, Version version, IEnumerable<ModrinthEntry> candidateEntries)
     {
         var snapshot = new Snapshot(project, version);
+        var entries = candidateEntries as ICollection<ModrinthEntry> ?? candidateEntries.ToList();
+        var channelSettings = LoadChannelSettings(db, entries.Select(e => e.GuildId));
 
-        foreach (var entry in candidateEntries)
+        foreach (var entry in entries)
         {
-            if (!NotificationFilterEvaluator.ShouldNotify(entry, version, entry.Guild.GuildSettings))
+            var channelDefaults = ChannelDefaults.Merge(channelSettings, entry.CustomUpdateChannel);
+            if (!NotificationFilterEvaluator.ShouldNotify(entry, version, entry.Guild.GuildSettings, channelDefaults))
                 continue;
 
             db.PendingNotifications.Add(snapshot.CreateRow(entry.GuildId, NotificationKind.Update, entryId: entry.EntryId));
@@ -26,9 +31,12 @@ public class NotificationScheduler : INotificationScheduler
     {
         var snapshot = new Snapshot(project, version);
         var notifiedGuilds = new HashSet<ulong>(guildIdsWithEntry);
+        var follows = candidateFollows.OrderBy(f => f.Id).ToList();
+        var channelSettings = LoadChannelSettings(db,
+            follows.Where(f => !notifiedGuilds.Contains(f.GuildId)).Select(f => f.GuildId));
 
         // Ordered so the same follow wins every time when a guild has several matching follows
-        foreach (var follow in candidateFollows.OrderBy(f => f.Id))
+        foreach (var follow in follows)
         {
             // A manual entry for the project, or another follow of the same guild, already covers this version
             if (notifiedGuilds.Contains(follow.GuildId))
@@ -37,7 +45,9 @@ public class NotificationScheduler : INotificationScheduler
             if (!follow.Events.HasFlag(FollowEvents.ProjectUpdate))
                 continue;
 
-            if (!NotificationFilterEvaluator.ShouldNotify(follow, version, follow.Guild.GuildSettings))
+            var channelDefaults = ChannelDefaults.Merge(channelSettings, follow.CustomUpdateChannel);
+            if (!NotificationFilterEvaluator.ShouldNotify(follow, version, follow.Guild.GuildSettings,
+                    channelDefaults))
                 continue;
 
             notifiedGuilds.Add(follow.GuildId);
@@ -90,6 +100,22 @@ public class NotificationScheduler : INotificationScheduler
 
         // One row per notified guild
         return notifiedGuilds.Count;
+    }
+
+    /// <summary>
+    ///     Channel default filters of the guilds, by channel ID (channel IDs are unique across guilds)
+    /// </summary>
+    private static Dictionary<ulong, ChannelSettings> LoadChannelSettings(DataContext db, IEnumerable<ulong> guildIds)
+    {
+        var ids = guildIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new Dictionary<ulong, ChannelSettings>();
+
+        return db.ChannelSettings.AsNoTracking()
+            .Where(c => ids.Contains(c.GuildId))
+            .ToList()
+            .GroupBy(c => c.ChannelId)
+            .ToDictionary(g => g.Key, g => g.First());
     }
 
     /// <summary>
